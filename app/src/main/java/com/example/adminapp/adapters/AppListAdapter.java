@@ -20,17 +20,29 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-// Adapter for child installed apps with search + red highlight when blocked
 public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.AppVH> {
+
+    public interface OnAppOptionsClickListener {
+        void onAppClick(AppInfo app, int position);
+    }
 
     private final List<AppInfo> allApps = new ArrayList<>();
     private final List<AppInfo> filteredApps = new ArrayList<>();
     private String currentQuery = "";
+    private OnAppOptionsClickListener optionsListener;
+
+    public void setOnAppOptionsClickListener(OnAppOptionsClickListener listener) {
+        this.optionsListener = listener;
+    }
 
     public void setApps(List<AppInfo> apps) {
         allApps.clear();
         if (apps != null) allApps.addAll(apps);
         filter(currentQuery);
+    }
+
+    public List<AppInfo> getAllApps() {
+        return new ArrayList<>(allApps);
     }
 
     public void filter(String query) {
@@ -44,14 +56,6 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.AppVH> {
             }
         }
         notifyDataSetChanged();
-    }
-
-    public List<String> getBlockedPackageNames() {
-        List<String> blocked = new ArrayList<>();
-        for (AppInfo app : allApps) {
-            if (app.isBlocked()) blocked.add(app.getPackageName());
-        }
-        return blocked;
     }
 
     @NonNull
@@ -71,7 +75,22 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.AppVH> {
         holder.tvAppName.setText(name);
         holder.tvPackageName.setText(app.getPackageName());
 
-        // Prevent recycle callback bug
+        // Per-App Limit ও Study Reward মেটা টেক্সট
+        StringBuilder meta = new StringBuilder();
+        if (app.getDailyLimitMin() > 0) {
+            meta.append("⏱ ").append(app.getDailyLimitMin()).append(" min/day");
+        }
+        if (app.isStudyApp()) {
+            if (meta.length() > 0) meta.append("   ");
+            meta.append("⭐ Study Bonus");
+        }
+        if (meta.length() > 0) {
+            holder.tvAppMeta.setVisibility(View.VISIBLE);
+            holder.tvAppMeta.setText(meta.toString());
+        } else {
+            holder.tvAppMeta.setVisibility(View.GONE);
+        }
+
         holder.switchBlock.setOnCheckedChangeListener(null);
         holder.switchBlock.setChecked(app.isBlocked());
         applyCardHighlight(holder.cardAppItem, ctx, app.isBlocked());
@@ -79,6 +98,12 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.AppVH> {
         holder.switchBlock.setOnCheckedChangeListener((buttonView, isChecked) -> {
             app.setBlocked(isChecked);
             applyCardHighlight(holder.cardAppItem, ctx, isChecked);
+        });
+
+        holder.cardAppItem.setOnClickListener(v -> {
+            if (optionsListener != null) {
+                optionsListener.onAppClick(app, holder.getBindingAdapterPosition());
+            }
         });
     }
 
@@ -88,13 +113,11 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.AppVH> {
     }
 
     @Override
-    public int getItemCount() {
-        return filteredApps.size();
-    }
+    public int getItemCount() { return filteredApps.size(); }
 
     static class AppVH extends RecyclerView.ViewHolder {
         final MaterialCardView cardAppItem;
-        final TextView tvAppInitial, tvAppName, tvPackageName;
+        final TextView tvAppInitial, tvAppName, tvPackageName, tvAppMeta;
         final SwitchMaterial switchBlock;
 
         AppVH(@NonNull View itemView) {
@@ -103,6 +126,7 @@ public class AppListAdapter extends RecyclerView.Adapter<AppListAdapter.AppVH> {
             tvAppInitial = itemView.findViewById(R.id.tvAppInitial);
             tvAppName = itemView.findViewById(R.id.tvAppName);
             tvPackageName = itemView.findViewById(R.id.tvPackageName);
+            tvAppMeta = itemView.findViewById(R.id.tvAppMeta);
             switchBlock = itemView.findViewById(R.id.switchBlock);
         }
     }
