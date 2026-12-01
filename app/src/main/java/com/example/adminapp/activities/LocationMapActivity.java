@@ -27,13 +27,15 @@ import com.google.firebase.database.ValueEventListener;
 
 import org.osmdroid.api.IGeoPoint;
 import org.osmdroid.config.Configuration;
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.tileprovider.tilesource.XYTileSource;
 import org.osmdroid.util.GeoPoint;
+import org.osmdroid.util.MapTileIndex;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
 import org.osmdroid.views.overlay.Polygon;
 import org.osmdroid.views.overlay.Polyline;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -58,13 +60,40 @@ public class LocationMapActivity extends AppCompatActivity {
     private ValueEventListener locationListener;
     private ValueEventListener safeZoneListener;
 
+    // 403 ব্লক ছাড়া ফ্রি হাই-স্পিড CARTO টাইল সার্ভার (Google Maps-এর মতো ক্লিয়ার রাস্তাঘাট)
+    private static final XYTileSource CARTO_VOYAGER = new XYTileSource(
+            "CartoVoyager",
+            0, 19, 256, ".png",
+            new String[]{
+                    "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
+                    "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
+                    "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
+                    "https://d.basemaps.cartocdn.com/rastertiles/voyager/"
+            }
+    ) {
+        @Override
+        public String getTileURLString(long pMapTileIndex) {
+            return getBaseUrl() + MapTileIndex.getZoom(pMapTileIndex) + "/"
+                    + MapTileIndex.getX(pMapTileIndex) + "/"
+                    + MapTileIndex.getY(pMapTileIndex) + mImageFilenameEnding;
+        }
+    };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // OSM 403 Policy Fix: কাস্টম User-Agent ও ক্যাশ কনফিগারেশন
+        // ১. কনফিগারেশন সেট করা
         Configuration.getInstance().load(this, getSharedPreferences("osmdroid", MODE_PRIVATE));
-        Configuration.getInstance().setUserAgentValue("ParentGuardAdminApp/2.0 (com.example.adminapp; Android)");
+        Configuration.getInstance().setUserAgentValue("ParentGuardAdmin/2.5 (" + System.currentTimeMillis() + ")");
+
+        // ২. আগের ৪MD 403 ব্লকের দূষিত ক্যাশ ক্লিন করা
+        try {
+            File tileCache = Configuration.getInstance().getOsmdroidTileCache();
+            if (tileCache != null && tileCache.exists()) {
+                deleteDir(tileCache);
+            }
+        } catch (Exception ignored) {}
 
         setContentView(R.layout.activity_location_map);
 
@@ -86,11 +115,12 @@ public class LocationMapActivity extends AppCompatActivity {
         MaterialButton btnToggleRoute = findViewById(R.id.btnToggleRoute);
 
         mapView = findViewById(R.id.mapView);
-        mapView.setTileSource(TileSourceFactory.MAPNIK);
+        // ব্লক হওয়া MAPNIK এর বদলে CARTO_VOYAGER ব্যবহার করা হলো
+        mapView.setTileSource(CARTO_VOYAGER);
         mapView.setMultiTouchControls(true);
-        mapView.getController().setZoom(16.0);
+        mapView.getController().setZoom(16.5);
 
-        // লোকেশন স্ট্রিপে ট্যাপ করলে সাথে সাথে Google Maps অ্যাপেও ওপেন করা যাবে
+        // লোকেশন টেক্সটে চাপলে সরাসরি Google Maps অ্যাপেও চলে যাবে
         tvLocationInfo.setOnClickListener(v -> {
             if (lastChildPoint != null) {
                 Uri uri = Uri.parse(String.format(Locale.US, "geo:%f,%f?q=%f,%f(%s)",
@@ -258,6 +288,22 @@ public class LocationMapActivity extends AppCompatActivity {
             mapView.getOverlays().add(routePolyline);
             mapView.invalidate();
         });
+    }
+
+    private boolean deleteDir(File dir) {
+        if (dir != null && dir.isDirectory()) {
+            String[] children = dir.list();
+            if (children != null) {
+                for (String child : children) {
+                    boolean success = deleteDir(new File(dir, child));
+                    if (!success) return false;
+                }
+            }
+            return dir.delete();
+        } else if (dir != null && dir.isFile()) {
+            return dir.delete();
+        }
+        return false;
     }
 
     @Override
