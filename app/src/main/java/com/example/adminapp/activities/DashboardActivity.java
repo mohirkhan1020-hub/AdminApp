@@ -9,6 +9,7 @@ import android.view.MenuItem;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentTransaction;
 
 import com.example.adminapp.R;
 import com.example.adminapp.fragments.AlertsFragment;
@@ -37,7 +38,9 @@ public class DashboardActivity extends AppCompatActivity {
 
         deviceId = getIntent().getStringExtra(EXTRA_DEVICE_ID);
         String name = getIntent().getStringExtra(EXTRA_DEVICE_NAME);
-        if (!TextUtils.isEmpty(name)) deviceName = name;
+        if (!TextUtils.isEmpty(name)) {
+            deviceName = name;
+        }
 
         if (TextUtils.isEmpty(deviceId)) {
             finish();
@@ -81,9 +84,12 @@ public class DashboardActivity extends AppCompatActivity {
     }
 
     private void loadFragment(Fragment fragment, boolean addToBackStack) {
-        var tx = getSupportFragmentManager().beginTransaction()
+        FragmentTransaction tx = getSupportFragmentManager()
+                .beginTransaction()
                 .replace(R.id.fragmentContainer, fragment);
-        if (addToBackStack) tx.addToBackStack(null);
+        if (addToBackStack) {
+            tx.addToBackStack(null);
+        }
         tx.commit();
     }
 
