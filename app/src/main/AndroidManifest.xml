@@ -61,6 +61,11 @@
             android:name=".activities.SettingsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+      <!-- Phase 2: Live Location & Safe Zone Map -->
+        <activity
+            android:name=".activities.LocationMapActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
         <!-- Firebase Cloud Messaging Service -->
         <service
