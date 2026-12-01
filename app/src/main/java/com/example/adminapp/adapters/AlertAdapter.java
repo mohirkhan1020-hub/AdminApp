@@ -25,9 +25,7 @@ public class AlertAdapter extends RecyclerView.Adapter<AlertAdapter.AlertVH> {
         notifyDataSetChanged();
     }
 
-    public Alert getAlertAt(int position) {
-        return alerts.get(position);
-    }
+    public Alert getAlertAt(int position) { return alerts.get(position); }
 
     public void removeAt(int position) {
         if (position >= 0 && position < alerts.size()) {
@@ -48,9 +46,11 @@ public class AlertAdapter extends RecyclerView.Adapter<AlertAdapter.AlertVH> {
         Alert alert = alerts.get(position);
         String type = alert.getType();
 
-        if (type.contains("STOPPED") || type.contains("DISABLED") || type.contains("FAILED")) {
+        if (type.contains("SOS") || type.contains("STOPPED") || type.contains("DISABLED")
+                || type.contains("FAILED") || type.contains("GEOFENCE_EXIT") || type.contains("TAMPER")) {
             holder.tvAlertIcon.setText("🔴");
-        } else if (type.contains("NEW_APP") || type.contains("LIMIT") || type.contains("ATTEMPT")) {
+        } else if (type.contains("NEW_APP") || type.contains("LIMIT")
+                || type.contains("LOW_BATTERY") || type.contains("TIME_REQUEST")) {
             holder.tvAlertIcon.setText("🟡");
         } else {
             holder.tvAlertIcon.setText("🔵");
@@ -67,13 +67,10 @@ public class AlertAdapter extends RecyclerView.Adapter<AlertAdapter.AlertVH> {
     }
 
     @Override
-    public int getItemCount() {
-        return alerts.size();
-    }
+    public int getItemCount() { return alerts.size(); }
 
     static class AlertVH extends RecyclerView.ViewHolder {
         final TextView tvAlertIcon, tvAlertMessage, tvAlertTime;
-
         AlertVH(@NonNull View itemView) {
             super(itemView);
             tvAlertIcon = itemView.findViewById(R.id.tvAlertIcon);
