@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- ইন্টারনেট, নেটওয়ার্ক ও পুশ নোটিফিকেশন পারমিশন -->
+    <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -16,69 +16,59 @@
         android:theme="@style/Theme.AdminApp"
         tools:targetApi="34">
 
-        <!-- [1] SplashActivity (Launcher) -->
+        <!-- 1. Splash Screen (Launcher) -->
         <activity
             android:name=".activities.SplashActivity"
-            android:exported="true"
-            android:screenOrientation="portrait">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- [2] LoginActivity -->
+        <!-- 2. Authentication -->
         <activity
             android:name=".activities.LoginActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
+            android:exported="false" />
 
-        <!-- [3] SignupActivity -->
         <activity
             android:name=".activities.SignupActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
+            android:exported="false" />
 
-        <!-- [4] DeviceListActivity (Home) -->
+        <!-- 3. Devices & Main Dashboard -->
         <activity
             android:name=".activities.DeviceListActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
+            android:exported="false" />
 
-        <!-- [5] AddDeviceActivity -->
         <activity
             android:name=".activities.AddDeviceActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
+            android:exported="false" />
 
-        <!-- [6] DashboardActivity (Single Child Control + BottomNav) -->
         <activity
             android:name=".activities.DashboardActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
+            android:exported="false" />
 
-        <!-- [11] SettingsActivity -->
-        <activity
-            android:name=".activities.SettingsActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
-
-        <!-- Phase 2: Live Location & Safe Zone Map -->
+        <!-- 4. Location Map -->
         <activity
             android:name=".activities.LocationMapActivity"
-            android:exported="false"
-            android:screenOrientation="portrait" />
-      <activity
-    android:name=".activities.ChatMonitorActivity"
-    android:exported="false"
-    android:theme="@style/Theme.ParentGuard" />
+            android:exported="false" />
 
-<activity
-    android:name=".activities.WebSafetyActivity"
-    android:exported="false"
-    android:theme="@style/Theme.ParentGuard" />
+        <!-- 5. Settings -->
+        <activity
+            android:name=".activities.SettingsActivity"
+            android:exported="false" />
 
-        <!-- Firebase Cloud Messaging Service -->
+        <!-- 6. Chat Monitor (Full Chat Reader) -->
+        <activity
+            android:name=".activities.ChatMonitorActivity"
+            android:exported="false" />
+
+        <!-- 7. Web Safety & History -->
+        <activity
+            android:name=".activities.WebSafetyActivity"
+            android:exported="false" />
+
+        <!-- 8. Firebase Cloud Messaging Service -->
         <service
             android:name=".services.FCMService"
             android:exported="false">
@@ -88,4 +78,5 @@
         </service>
 
     </application>
+
 </manifest>
