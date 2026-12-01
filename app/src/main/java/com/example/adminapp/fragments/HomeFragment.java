@@ -1,5 +1,6 @@
 package com.example.adminapp.fragments;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -14,6 +15,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.adminapp.R;
 import com.example.adminapp.activities.DashboardActivity;
+import com.example.adminapp.activities.LocationMapActivity;
 import com.example.adminapp.models.UnlockRequest;
 import com.example.adminapp.utils.FirebaseHelper;
 import com.google.android.material.button.MaterialButton;
@@ -30,12 +32,10 @@ public class HomeFragment extends Fragment {
 
     private String deviceId = "";
     private String deviceName = "Child Device";
-    private TextView tvChildNameHeader, tvChildStatusBadge, tvCurrentLimitSummary, tvRequestTitle;
+    private TextView tvChildNameHeader, tvChildStatusBadge, tvCurrentLimitSummary, tvTelemetryStatus, tvRequestTitle;
     private MaterialCardView cardTimeRequest;
-    private MaterialButton btnApproveRequest, btnRejectRequest;
     private FirebaseHelper firebaseHelper;
-    private ValueEventListener deviceListener;
-    private ValueEventListener requestListener;
+    private ValueEventListener deviceListener, requestListener;
     private UnlockRequest pendingRequest = null;
 
     public static HomeFragment newInstance(String deviceId, String deviceName) {
@@ -66,10 +66,11 @@ public class HomeFragment extends Fragment {
         tvChildNameHeader = view.findViewById(R.id.tvChildNameHeader);
         tvChildStatusBadge = view.findViewById(R.id.tvChildStatusBadge);
         tvCurrentLimitSummary = view.findViewById(R.id.tvCurrentLimitSummary);
+        tvTelemetryStatus = view.findViewById(R.id.tvTelemetryStatus);
         cardTimeRequest = view.findViewById(R.id.cardTimeRequest);
         tvRequestTitle = view.findViewById(R.id.tvRequestTitle);
-        btnApproveRequest = view.findViewById(R.id.btnApproveRequest);
-        btnRejectRequest = view.findViewById(R.id.btnRejectRequest);
+        MaterialButton btnApproveRequest = view.findViewById(R.id.btnApproveRequest);
+        MaterialButton btnRejectRequest = view.findViewById(R.id.btnRejectRequest);
 
         tvChildNameHeader.setText(deviceName);
 
@@ -77,22 +78,33 @@ public class HomeFragment extends Fragment {
         MaterialCardView cardTimeLimit = view.findViewById(R.id.cardTimeLimit);
         MaterialCardView cardBlockApps = view.findViewById(R.id.cardBlockApps);
         MaterialCardView cardViewReport = view.findViewById(R.id.cardViewReport);
+        MaterialCardView cardRingSiren = view.findViewById(R.id.cardRingSiren);
+        MaterialCardView cardLiveLocation = view.findViewById(R.id.cardLiveLocation);
 
         cardLockNow.setOnClickListener(v -> confirmRemoteLock());
         cardTimeLimit.setOnClickListener(v -> {
-            if (getActivity() instanceof DashboardActivity) {
-                ((DashboardActivity) getActivity()).openTimeLimitScreen();
-            }
+            if (getActivity() instanceof DashboardActivity) ((DashboardActivity) getActivity()).openTimeLimitScreen();
         });
         cardBlockApps.setOnClickListener(v -> {
-            if (getActivity() instanceof DashboardActivity) {
-                ((DashboardActivity) getActivity()).switchTab(R.id.nav_apps);
-            }
+            if (getActivity() instanceof DashboardActivity) ((DashboardActivity) getActivity()).switchTab(R.id.nav_apps);
         });
         cardViewReport.setOnClickListener(v -> {
-            if (getActivity() instanceof DashboardActivity) {
-                ((DashboardActivity) getActivity()).switchTab(R.id.nav_reports);
-            }
+            if (getActivity() instanceof DashboardActivity) ((DashboardActivity) getActivity()).switchTab(R.id.nav_reports);
+        });
+
+        cardRingSiren.setOnClickListener(v ->
+                firebaseHelper.sendRemoteSiren(deviceId, (ok, msg) -> {
+                    if (isAdded()) {
+                        Toast.makeText(requireContext(),
+                                ok ? getString(R.string.msg_siren_sent) : msg, Toast.LENGTH_SHORT).show();
+                    }
+                }));
+
+        cardLiveLocation.setOnClickListener(v -> {
+            Intent intent = new Intent(requireContext(), LocationMapActivity.class);
+            intent.putExtra(DashboardActivity.EXTRA_DEVICE_ID, deviceId);
+            intent.putExtra(DashboardActivity.EXTRA_DEVICE_NAME, deviceName);
+            startActivity(intent);
         });
 
         btnApproveRequest.setOnClickListener(v -> handlePendingRequest(true));
@@ -115,8 +127,7 @@ public class HomeFragment extends Fragment {
 
     private void listenForPendingRequests() {
         requestListener = new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
+            @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded()) return;
                 UnlockRequest found = null;
                 for (DataSnapshot c : snapshot.getChildren()) {
@@ -134,7 +145,6 @@ public class HomeFragment extends Fragment {
                     cardTimeRequest.setVisibility(View.GONE);
                 }
             }
-
             @Override public void onCancelled(@NonNull DatabaseError error) {}
         };
         firebaseHelper.listenToTimeRequests(deviceId, requestListener);
@@ -147,11 +157,13 @@ public class HomeFragment extends Fragment {
         });
 
         deviceListener = new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot snapshot) {
+            @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
                 if (!isAdded()) return;
                 String name = snapshot.child("deviceName").getValue(String.class);
-                if (name != null) tvChildNameHeader.setText(name);
+                if (name != null) {
+                    deviceName = name;
+                    tvChildNameHeader.setText(name);
+                }
                 Long lastSeen = snapshot.child("lastSeen").getValue(Long.class);
                 boolean online = lastSeen != null && (System.currentTimeMillis() - lastSeen) < 5 * 60 * 1000L;
 
@@ -159,6 +171,19 @@ public class HomeFragment extends Fragment {
                 tvChildStatusBadge.setBackgroundResource(online ? R.drawable.bg_badge_online : R.drawable.bg_badge_offline);
                 tvChildStatusBadge.setTextColor(ContextCompat.getColor(
                         requireContext(), online ? R.color.colorAccent : R.color.colorOfflineGray));
+
+                // Live Telemetry (Battery % + Charging + Network)
+                DataSnapshot tel = snapshot.child("telemetry");
+                if (tel.exists()) {
+                    Object batObj = tel.child("battery").getValue();
+                    int bat = batObj instanceof Number ? ((Number) batObj).intValue() : -1;
+                    boolean charging = Boolean.TRUE.equals(tel.child("charging").getValue(Boolean.class));
+                    String net = tel.child("network").getValue(String.class);
+                    if (bat >= 0) {
+                        tvTelemetryStatus.setText(getString(R.string.telemetry_format,
+                                bat, charging ? "⚡" : "", net != null ? net : "Online"));
+                    }
+                }
             }
             @Override public void onCancelled(@NonNull DatabaseError error) {}
         };
