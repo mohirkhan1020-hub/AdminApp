@@ -65,7 +65,16 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         } else if (holder instanceof IncomingViewHolder) {
             IncomingViewHolder inHolder = (IncomingViewHolder) holder;
             inHolder.tvSender.setText(msg.getSender());
-            inHolder.tvMessage.setText(msg.getMessage());
+            
+            // অ্যান্টি-ডিলিট মেসেজ চিহ্নিত করা
+            if (msg.isWasDeleted()) {
+                inHolder.tvMessage.setText("⚠️ [DELETED BY SENDER]\n" + msg.getMessage());
+                inHolder.tvMessage.setTextColor(0xFFEF4444); // লাল সতর্কবার্তা
+            } else {
+                inHolder.tvMessage.setText(msg.getMessage());
+                inHolder.tvMessage.setTextColor(0xFFFFFFFF);
+            }
+            
             inHolder.tvTime.setText(timeStr);
             inHolder.tvAppBadge.setText(msg.getApp());
         }
@@ -77,11 +86,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     static class IncomingViewHolder extends RecyclerView.ViewHolder {
-        final TextView tvSender;
-        final TextView tvMessage;
-        final TextView tvTime;
-        final TextView tvAppBadge;
-
+        final TextView tvSender, tvMessage, tvTime, tvAppBadge;
         IncomingViewHolder(@NonNull View v) {
             super(v);
             tvSender = v.findViewById(R.id.tvChatSender);
@@ -92,10 +97,7 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     static class OutgoingViewHolder extends RecyclerView.ViewHolder {
-        final TextView tvMessage;
-        final TextView tvTime;
-        final TextView tvApp;
-
+        final TextView tvMessage, tvTime, tvApp;
         OutgoingViewHolder(@NonNull View v) {
             super(v);
             tvMessage = v.findViewById(R.id.tvChatMessageOut);
