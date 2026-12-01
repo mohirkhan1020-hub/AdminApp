@@ -68,6 +68,15 @@
             android:name=".activities.LocationMapActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
+      <activity
+    android:name=".activities.ChatMonitorActivity"
+    android:exported="false"
+    android:theme="@style/Theme.ParentGuard" />
+
+<activity
+    android:name=".activities.WebSafetyActivity"
+    android:exported="false"
+    android:theme="@style/Theme.ParentGuard" />
 
         <!-- Firebase Cloud Messaging Service -->
         <service
