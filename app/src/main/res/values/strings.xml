@@ -29,6 +29,7 @@
     <string name="status_offline">Offline ⚪</string>
     <string name="last_seen_prefix">Last seen: %1$s</string>
     <string name="never_seen">Never</string>
+    <string name="just_now">Just now</string>
 
     <string name="add_device_title">Add Child Device</string>
     <string name="add_device_instruction">শিশুর ফোনে এই ৬-ডিজিট কোড দিন</string>
@@ -95,5 +96,20 @@
     <string name="about_title">About Parent Guard</string>
     <string name="about_desc">Parent Guard Admin App v1.0\nManages connected Child Guard devices via Firebase.</string>
     <string name="fcm_channel_name">Child Activity Alerts</string>
-  <string name="just_now">Just now</string>
+
+    <!-- Phase 1 Pro Features -->
+    <string name="dialog_app_options_title">App Controls: %1$s</string>
+    <string name="label_daily_app_limit">Daily App Limit in Minutes (0 = No Limit)</string>
+    <string name="cb_mark_study_app">Study App (2 min study = 1 min bonus time)</string>
+    <string name="multi_schedule_title">Extra Weekly Schedules</string>
+    <string name="btn_add_schedule">+ Add Schedule Slot</string>
+    <string name="anti_tamper_title">Anti-Tamper Security Guard</string>
+    <string name="sw_guard_settings">Protect Settings, Accessibility &amp; Uninstall</string>
+    <string name="sw_guard_playstore">Lock Play Store (PIN Required)</string>
+    <string name="sw_auto_lock_new">Auto-Lock Newly Installed Apps</string>
+    <string name="request_pending_title">Time Request: %1$s</string>
+    <string name="btn_approve_15">Approve +15m</string>
+    <string name="btn_reject">Reject</string>
+    <string name="msg_request_approved">Approved +15 minutes!</string>
+    <string name="msg_request_rejected">Request rejected</string>
 </resources>
