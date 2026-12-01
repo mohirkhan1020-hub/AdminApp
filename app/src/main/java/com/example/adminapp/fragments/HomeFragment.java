@@ -14,8 +14,10 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.adminapp.R;
+import com.example.adminapp.activities.ChatMonitorActivity;
 import com.example.adminapp.activities.DashboardActivity;
 import com.example.adminapp.activities.LocationMapActivity;
+import com.example.adminapp.activities.WebSafetyActivity;
 import com.example.adminapp.models.UnlockRequest;
 import com.example.adminapp.utils.FirebaseHelper;
 import com.google.android.material.button.MaterialButton;
@@ -81,6 +83,10 @@ public class HomeFragment extends Fragment {
         MaterialCardView cardRingSiren = view.findViewById(R.id.cardRingSiren);
         MaterialCardView cardLiveLocation = view.findViewById(R.id.cardLiveLocation);
 
+        // নতুন ফিচার: চ্যাট মনিটর এবং ওয়েব সেফটি কার্ড
+        MaterialCardView cardChatMonitor = view.findViewById(R.id.cardChatMonitor);
+        MaterialCardView cardWebSafety = view.findViewById(R.id.cardWebSafety);
+
         cardLockNow.setOnClickListener(v -> confirmRemoteLock());
         cardTimeLimit.setOnClickListener(v -> {
             if (getActivity() instanceof DashboardActivity) ((DashboardActivity) getActivity()).openTimeLimitScreen();
@@ -107,11 +113,37 @@ public class HomeFragment extends Fragment {
             startActivity(intent);
         });
 
+        // চ্যাট মনিটর স্ক্রিন ওপেন
+        if (cardChatMonitor != null) {
+            cardChatMonitor.setOnClickListener(v -> openChatMonitor());
+        }
+
+        // ওয়েব সেফটি স্ক্রিন ওপেন
+        if (cardWebSafety != null) {
+            cardWebSafety.setOnClickListener(v -> openWebSafety());
+        }
+
         btnApproveRequest.setOnClickListener(v -> handlePendingRequest(true));
         btnRejectRequest.setOnClickListener(v -> handlePendingRequest(false));
 
         loadSummaryAndStatus();
         listenForPendingRequests();
+    }
+
+    // বাচ্চার সম্পূর্ণ চ্যাট স্ক্রিন ওপেন করার মেথড
+    public void openChatMonitor() {
+        if (!isAdded() || getContext() == null) return;
+        Intent chatIntent = new Intent(requireContext(), ChatMonitorActivity.class);
+        chatIntent.putExtra(ChatMonitorActivity.EXTRA_DEVICE_ID, deviceId);
+        startActivity(chatIntent);
+    }
+
+    // ওয়েব সেফটি ও হিস্ট্রি স্ক্রিন ওপেন করার মেথড
+    public void openWebSafety() {
+        if (!isAdded() || getContext() == null) return;
+        Intent webIntent = new Intent(requireContext(), WebSafetyActivity.class);
+        webIntent.putExtra(WebSafetyActivity.EXTRA_DEVICE_ID, deviceId);
+        startActivity(webIntent);
     }
 
     private void handlePendingRequest(boolean approve) {
@@ -218,12 +250,3 @@ public class HomeFragment extends Fragment {
         super.onDestroyView();
     }
 }
-// বাচ্চার সম্পূর্ণ চ্যাট স্ক্রিন ওপেন
-Intent chatIntent = new Intent(getContext(), ChatMonitorActivity.class);
-chatIntent.putExtra(ChatMonitorActivity.EXTRA_DEVICE_ID, selectedDeviceId);
-startActivity(chatIntent);
-
-// ওয়েব সেফটি ও হিস্ট্রি স্ক্রিন ওপেন
-Intent webIntent = new Intent(getContext(), WebSafetyActivity.class);
-webIntent.putExtra(WebSafetyActivity.EXTRA_DEVICE_ID, selectedDeviceId);
-startActivity(webIntent);
