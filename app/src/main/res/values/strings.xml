@@ -112,4 +112,18 @@
     <string name="btn_reject">Reject</string>
     <string name="msg_request_approved">Approved +15 minutes!</string>
     <string name="msg_request_rejected">Request rejected</string>
+  <!-- Phase 2 Location, Siren & Telemetry -->
+    <string name="action_ring_siren">🔊 Ring Siren</string>
+    <string name="action_live_location">📍 Live Map &amp; Zone</string>
+    <string name="msg_siren_sent">Loud siren activated on child phone!</string>
+    <string name="telemetry_format">🔋 %1$d%% %2$s  •  📶 %3$s</string>
+    <string name="telemetry_unknown">Waiting for device battery &amp; network info...</string>
+    <string name="map_title">Live Location &amp; Safe Zone</string>
+    <string name="btn_set_safe_zone">Set Safe Zone Here</string>
+    <string name="btn_toggle_route">Today\'s Route</string>
+    <string name="msg_safe_zone_saved">Safe Zone saved!</string>
+    <string name="no_location_yet">Waiting for GPS location from child phone...</string>
+    <string name="dialog_safe_zone_title">Configure Safe Zone</string>
+    <string name="hint_zone_name">Zone Name (e.g. Home / School)</string>
+    <string name="hint_zone_radius">Radius in Meters (e.g. 200)</string>
 </resources>
