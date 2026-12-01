@@ -8,6 +8,7 @@ import androidx.annotation.Nullable;
 
 import com.example.adminapp.models.AppInfo;
 import com.example.adminapp.models.ChildDevice;
+import com.example.adminapp.models.LocationPoint;
 import com.example.adminapp.models.ScheduleRule;
 import com.example.adminapp.models.UsageReport;
 import com.google.firebase.auth.FirebaseAuth;
@@ -43,6 +44,7 @@ public class FirebaseHelper {
     }
     public interface UsageCallback { void onLoaded(List<UsageReport> reports); }
     public interface WeeklyUsageCallback { void onLoaded(Map<String, Long> dateTotals); }
+    public interface LocationHistoryCallback { void onLoaded(List<LocationPoint> points); }
 
     public FirebaseHelper(@NonNull Context context) {
         auth = FirebaseAuth.getInstance();
@@ -89,10 +91,8 @@ public class FirebaseHelper {
 
     public void generateLinkCode(LinkCodeCallback callback) {
         String uid = getCurrentUid();
-        if (TextUtils.isEmpty(uid)) {
-            callback.onError("Not logged in");
-            return;
-        }
+        if (TextUtils.isEmpty(uid)) { callback.onError("Not logged in"); return; }
+
         String code = String.valueOf(100000 + new Random().nextInt(900000));
         String deviceId = rootRef.child("devices").push().getKey();
         if (deviceId == null) deviceId = "dev_" + code;
@@ -133,8 +133,7 @@ public class FirebaseHelper {
 
         rootRef.child("users").child(uid).child("children")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
                         if (!snapshot.exists() || snapshot.getChildrenCount() == 0) {
                             callback.onLoaded(new ArrayList<>());
                             return;
@@ -154,8 +153,7 @@ public class FirebaseHelper {
         final int[] remaining = {ids.size()};
         for (String id : ids) {
             rootRef.child("devices").child(id).addListenerForSingleValueEvent(new ValueEventListener() {
-                @Override
-                public void onDataChange(@NonNull DataSnapshot snap) {
+                @Override public void onDataChange(@NonNull DataSnapshot snap) {
                     Boolean linked = snap.child("linked").getValue(Boolean.class);
                     if (Boolean.TRUE.equals(linked)) {
                         String name = snap.child("deviceName").getValue(String.class);
@@ -182,17 +180,13 @@ public class FirebaseHelper {
         rootRef.child("devices").child(deviceId).removeEventListener(listener);
     }
 
-    // ==================== APPS, PER-APP LIMITS & STUDY APPS ====================
-
     public void fetchInstalledApps(String deviceId, AppsCallback callback) {
         rootRef.child("devices").child(deviceId).child("apps")
                 .addListenerForSingleValueEvent(new ValueEventListener() {
-                    @Override
-                    public void onDataChange(@NonNull DataSnapshot appsSnap) {
+                    @Override public void onDataChange(@NonNull DataSnapshot appsSnap) {
                         rootRef.child("settings").child(deviceId)
                                 .addListenerForSingleValueEvent(new ValueEventListener() {
-                                    @Override
-                                    public void onDataChange(@NonNull DataSnapshot settingsSnap) {
+                                    @Override public void onDataChange(@NonNull DataSnapshot settingsSnap) {
                                         Set<String> blockedSet = parseStringSet(settingsSnap.child("blockedApps"));
                                         Set<String> studySet = parseStringSet(settingsSnap.child("studyApps"));
 
@@ -229,9 +223,8 @@ public class FirebaseHelper {
         Set<String> set = new HashSet<>();
         for (DataSnapshot b : snap.getChildren()) {
             Object v = b.getValue();
-            if (v instanceof String) {
-                set.add((String) v);
-            } else if (v instanceof Boolean && Boolean.TRUE.equals(v) && b.getKey() != null) {
+            if (v instanceof String) set.add((String) v);
+            else if (v instanceof Boolean && Boolean.TRUE.equals(v) && b.getKey() != null) {
                 set.add(unsanitizePackageKey(b.getKey()));
             }
         }
@@ -248,7 +241,6 @@ public class FirebaseHelper {
         List<String> blocked = new ArrayList<>();
         List<String> studyApps = new ArrayList<>();
         Map<String, Object> perAppLimits = new HashMap<>();
-
         for (AppInfo app : allApps) {
             if (app.isBlocked()) blocked.add(app.getPackageName());
             if (app.isStudyApp()) studyApps.add(app.getPackageName());
@@ -256,31 +248,24 @@ public class FirebaseHelper {
                 perAppLimits.put(sanitizePackageKey(app.getPackageName()), app.getDailyLimitMin());
             }
         }
-
         Map<String, Object> updates = new HashMap<>();
         updates.put("blockedApps", blocked);
         updates.put("studyApps", studyApps);
         updates.put("perAppLimits", perAppLimits);
-
         rootRef.child("settings").child(deviceId).updateChildren(updates)
                 .addOnSuccessListener(u -> callback.onComplete(true, null))
                 .addOnFailureListener(e -> callback.onComplete(false, e.getMessage()));
     }
 
-    // ==================== SCHEDULES, ANTI-TAMPER & REQUESTS ====================
-
     public void fetchSettings(String deviceId, SettingsCallback callback) {
         rootRef.child("settings").child(deviceId).addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot s) {
+            @Override public void onDataChange(@NonNull DataSnapshot s) {
                 Integer limit = s.child("dailyLimitMin").getValue(Integer.class);
                 String start = s.child("sleepStart").getValue(String.class);
                 String end = s.child("sleepEnd").getValue(String.class);
                 String pin = s.child("pin").getValue(String.class);
-                callback.onLoaded(limit != null ? limit : 120,
-                        start != null ? start : "22:00",
-                        end != null ? end : "07:00",
-                        pin != null ? pin : "1234");
+                callback.onLoaded(limit != null ? limit : 120, start != null ? start : "22:00",
+                        end != null ? end : "07:00", pin != null ? pin : "1234");
             }
             @Override public void onCancelled(@NonNull DatabaseError error) {
                 callback.onLoaded(120, "22:00", "07:00", "1234");
@@ -290,8 +275,7 @@ public class FirebaseHelper {
 
     public void fetchProScheduleAndTamper(String deviceId, ProSettingsCallback callback) {
         rootRef.child("settings").child(deviceId).addListenerForSingleValueEvent(new ValueEventListener() {
-            @Override
-            public void onDataChange(@NonNull DataSnapshot s) {
+            @Override public void onDataChange(@NonNull DataSnapshot s) {
                 List<ScheduleRule> schedules = new ArrayList<>();
                 for (DataSnapshot c : s.child("schedules").getChildren()) {
                     ScheduleRule r = c.getValue(ScheduleRule.class);
@@ -327,7 +311,6 @@ public class FirebaseHelper {
         tamper.put("guardSettings", guardSettings);
         tamper.put("guardPlayStore", guardPlayStore);
         tamper.put("autoLockNewApps", autoLockNew);
-
         Map<String, Object> updates = new HashMap<>();
         updates.put("schedules", schedules);
         updates.put("antiTamper", tamper);
@@ -345,8 +328,8 @@ public class FirebaseHelper {
     }
 
     public void respondToTimeRequest(String deviceId, String requestId, boolean approve, SimpleCallback callback) {
-        String status = approve ? "APPROVED" : "REJECTED";
-        rootRef.child("requests").child(deviceId).child(requestId).child("status").setValue(status)
+        rootRef.child("requests").child(deviceId).child(requestId).child("status")
+                .setValue(approve ? "APPROVED" : "REJECTED")
                 .addOnSuccessListener(u -> callback.onComplete(true, null))
                 .addOnFailureListener(e -> callback.onComplete(false, e.getMessage()));
     }
@@ -384,6 +367,71 @@ public class FirebaseHelper {
                 })
                 .addOnFailureListener(e -> callback.onComplete(false, e.getMessage()));
     }
+
+    // ==================== PHASE 2: SIREN, LOCATION & SAFE ZONE ====================
+
+    public void sendRemoteSiren(String deviceId, SimpleCallback callback) {
+        rootRef.child("commands").child(deviceId).child("siren").setValue(true)
+                .addOnSuccessListener(u -> {
+                    Map<String, Object> alert = new HashMap<>();
+                    alert.put("type", "REMOTE_SIREN");
+                    alert.put("message", "Loud siren played on child phone");
+                    alert.put("time", ServerValue.TIMESTAMP);
+                    rootRef.child("devices").child(deviceId).child("alerts").push().setValue(alert);
+                    callback.onComplete(true, null);
+                })
+                .addOnFailureListener(e -> callback.onComplete(false, e.getMessage()));
+    }
+
+    public void listenToLocation(String deviceId, ValueEventListener listener) {
+        rootRef.child("devices").child(deviceId).child("location").addValueEventListener(listener);
+    }
+
+    public void removeLocationListener(String deviceId, ValueEventListener listener) {
+        rootRef.child("devices").child(deviceId).child("location").removeEventListener(listener);
+    }
+
+    public void fetchLocationHistory(String deviceId, String dateKey, LocationHistoryCallback callback) {
+        rootRef.child("devices").child(deviceId).child("locationHistory").child(dateKey)
+                .addListenerForSingleValueEvent(new ValueEventListener() {
+                    @Override public void onDataChange(@NonNull DataSnapshot snapshot) {
+                        List<LocationPoint> points = new ArrayList<>();
+                        for (DataSnapshot c : snapshot.getChildren()) {
+                            LocationPoint p = c.getValue(LocationPoint.class);
+                            if (p != null && (p.getLat() != 0 || p.getLng() != 0)) {
+                                points.add(p);
+                            }
+                        }
+                        callback.onLoaded(points);
+                    }
+                    @Override public void onCancelled(@NonNull DatabaseError error) {
+                        callback.onLoaded(new ArrayList<>());
+                    }
+                });
+    }
+
+    public void saveSafeZone(String deviceId, String name, double lat, double lng,
+                             float radiusMeters, boolean enabled, SimpleCallback callback) {
+        Map<String, Object> zone = new HashMap<>();
+        zone.put("name", name);
+        zone.put("lat", lat);
+        zone.put("lng", lng);
+        zone.put("radiusMeters", radiusMeters);
+        zone.put("enabled", enabled);
+        rootRef.child("settings").child(deviceId).child("safeZone").setValue(zone)
+                .addOnSuccessListener(u -> callback.onComplete(true, null))
+                .addOnFailureListener(e -> callback.onComplete(false, e.getMessage()));
+    }
+
+    public void listenToSafeZone(String deviceId, ValueEventListener listener) {
+        rootRef.child("settings").child(deviceId).child("safeZone").addValueEventListener(listener);
+    }
+
+    public void removeSafeZoneListener(String deviceId, ValueEventListener listener) {
+        rootRef.child("settings").child(deviceId).child("safeZone").removeEventListener(listener);
+    }
+
+    // ==================== REPORTS & ALERTS ====================
 
     public void fetchUsageForDate(String deviceId, String date, UsageCallback callback) {
         rootRef.child("devices").child(deviceId).child("apps")
