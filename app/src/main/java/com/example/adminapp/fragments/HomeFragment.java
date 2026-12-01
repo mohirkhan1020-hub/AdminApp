@@ -172,7 +172,6 @@ public class HomeFragment extends Fragment {
                 tvChildStatusBadge.setTextColor(ContextCompat.getColor(
                         requireContext(), online ? R.color.colorAccent : R.color.colorOfflineGray));
 
-                // Live Telemetry (Battery % + Charging + Network)
                 DataSnapshot tel = snapshot.child("telemetry");
                 if (tel.exists()) {
                     Object batObj = tel.child("battery").getValue();
