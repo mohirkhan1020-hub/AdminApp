@@ -90,7 +90,7 @@ public class LocationMapActivity extends AppCompatActivity {
         mapView.setMultiTouchControls(true);
         mapView.getController().setZoom(15.5);
 
-        // লোকেশন টেক্সটে ট্যাপ করলে Google Maps-এও ওপেন করা যাবে
+        // লোকেশন টেক্সটে ট্যাপ করলে Google Maps-এ ওপেন হবে
         tvLocationInfo.setOnClickListener(v -> {
             if (lastChildPoint != null) {
                 Uri uri = Uri.parse(String.format(Locale.US, "geo:%f,%f?q=%f,%f(%s)",
