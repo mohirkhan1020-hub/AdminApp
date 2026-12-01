@@ -83,10 +83,6 @@ public class HomeFragment extends Fragment {
         MaterialCardView cardRingSiren = view.findViewById(R.id.cardRingSiren);
         MaterialCardView cardLiveLocation = view.findViewById(R.id.cardLiveLocation);
 
-        // নতুন ফিচার: চ্যাট মনিটর এবং ওয়েব সেফটি কার্ড
-        MaterialCardView cardChatMonitor = view.findViewById(R.id.cardChatMonitor);
-        MaterialCardView cardWebSafety = view.findViewById(R.id.cardWebSafety);
-
         cardLockNow.setOnClickListener(v -> confirmRemoteLock());
         cardTimeLimit.setOnClickListener(v -> {
             if (getActivity() instanceof DashboardActivity) ((DashboardActivity) getActivity()).openTimeLimitScreen();
@@ -113,14 +109,21 @@ public class HomeFragment extends Fragment {
             startActivity(intent);
         });
 
-        // চ্যাট মনিটর স্ক্রিন ওপেন
-        if (cardChatMonitor != null) {
-            cardChatMonitor.setOnClickListener(v -> openChatMonitor());
+        // ডাইনামিক আইডি লুকআপ: চ্যাট মনিটর ও ওয়েব সেফটি (XML-এ আইডি না থাকলেও বিল্ড এরর হবে না)
+        int chatCardId = getResources().getIdentifier("cardChatMonitor", "id", requireContext().getPackageName());
+        if (chatCardId != 0) {
+            View cardChat = view.findViewById(chatCardId);
+            if (cardChat != null) {
+                cardChat.setOnClickListener(v -> openChatMonitor());
+            }
         }
 
-        // ওয়েব সেফটি স্ক্রিন ওপেন
-        if (cardWebSafety != null) {
-            cardWebSafety.setOnClickListener(v -> openWebSafety());
+        int webCardId = getResources().getIdentifier("cardWebSafety", "id", requireContext().getPackageName());
+        if (webCardId != 0) {
+            View cardWeb = view.findViewById(webCardId);
+            if (cardWeb != null) {
+                cardWeb.setOnClickListener(v -> openWebSafety());
+            }
         }
 
         btnApproveRequest.setOnClickListener(v -> handlePendingRequest(true));
