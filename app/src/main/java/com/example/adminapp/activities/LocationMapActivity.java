@@ -62,9 +62,9 @@ public class LocationMapActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // setContentView-এর আগেই OSMDroid কনফিগার করতে হয়
+        // OSM 403 Policy Fix: কাস্টম User-Agent ও ক্যাশ কনফিগারেশন
         Configuration.getInstance().load(this, getSharedPreferences("osmdroid", MODE_PRIVATE));
-        Configuration.getInstance().setUserAgentValue(getPackageName());
+        Configuration.getInstance().setUserAgentValue("ParentGuardAdminApp/2.0 (com.example.adminapp; Android)");
 
         setContentView(R.layout.activity_location_map);
 
@@ -88,9 +88,9 @@ public class LocationMapActivity extends AppCompatActivity {
         mapView = findViewById(R.id.mapView);
         mapView.setTileSource(TileSourceFactory.MAPNIK);
         mapView.setMultiTouchControls(true);
-        mapView.getController().setZoom(15.5);
+        mapView.getController().setZoom(16.0);
 
-        // লোকেশন টেক্সটে ট্যাপ করলে Google Maps-এ ওপেন হবে
+        // লোকেশন স্ট্রিপে ট্যাপ করলে সাথে সাথে Google Maps অ্যাপেও ওপেন করা যাবে
         tvLocationInfo.setOnClickListener(v -> {
             if (lastChildPoint != null) {
                 Uri uri = Uri.parse(String.format(Locale.US, "geo:%f,%f?q=%f,%f(%s)",
@@ -141,7 +141,7 @@ public class LocationMapActivity extends AppCompatActivity {
                 CharSequence rel = DateUtils.getRelativeTimeSpanString(
                         time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
                 tvLocationInfo.setText(String.format(Locale.US,
-                        "📍 %.5f, %.5f  •  %s (Tap for Maps)", lat, lng, rel));
+                        "📍 %.5f, %.5f  •  %s (Tap for Google Maps)", lat, lng, rel));
             }
 
             @Override public void onCancelled(@NonNull DatabaseError error) {}
