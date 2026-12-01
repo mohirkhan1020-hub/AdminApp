@@ -14,14 +14,15 @@ import androidx.fragment.app.Fragment;
 
 import com.example.adminapp.R;
 import com.example.adminapp.activities.DashboardActivity;
+import com.example.adminapp.models.UnlockRequest;
 import com.example.adminapp.utils.FirebaseHelper;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.ValueEventListener;
 
-// Home tab: 4 quick action buttons + live child status
 public class HomeFragment extends Fragment {
 
     private static final String ARG_ID = "arg_id";
@@ -29,9 +30,13 @@ public class HomeFragment extends Fragment {
 
     private String deviceId = "";
     private String deviceName = "Child Device";
-    private TextView tvChildNameHeader, tvChildStatusBadge, tvCurrentLimitSummary;
+    private TextView tvChildNameHeader, tvChildStatusBadge, tvCurrentLimitSummary, tvRequestTitle;
+    private MaterialCardView cardTimeRequest;
+    private MaterialButton btnApproveRequest, btnRejectRequest;
     private FirebaseHelper firebaseHelper;
     private ValueEventListener deviceListener;
+    private ValueEventListener requestListener;
+    private UnlockRequest pendingRequest = null;
 
     public static HomeFragment newInstance(String deviceId, String deviceName) {
         HomeFragment f = new HomeFragment();
@@ -61,6 +66,10 @@ public class HomeFragment extends Fragment {
         tvChildNameHeader = view.findViewById(R.id.tvChildNameHeader);
         tvChildStatusBadge = view.findViewById(R.id.tvChildStatusBadge);
         tvCurrentLimitSummary = view.findViewById(R.id.tvCurrentLimitSummary);
+        cardTimeRequest = view.findViewById(R.id.cardTimeRequest);
+        tvRequestTitle = view.findViewById(R.id.tvRequestTitle);
+        btnApproveRequest = view.findViewById(R.id.btnApproveRequest);
+        btnRejectRequest = view.findViewById(R.id.btnRejectRequest);
 
         tvChildNameHeader.setText(deviceName);
 
@@ -86,7 +95,49 @@ public class HomeFragment extends Fragment {
             }
         });
 
+        btnApproveRequest.setOnClickListener(v -> handlePendingRequest(true));
+        btnRejectRequest.setOnClickListener(v -> handlePendingRequest(false));
+
         loadSummaryAndStatus();
+        listenForPendingRequests();
+    }
+
+    private void handlePendingRequest(boolean approve) {
+        if (pendingRequest == null) return;
+        firebaseHelper.respondToTimeRequest(deviceId, pendingRequest.getRequestId(), approve, (ok, msg) -> {
+            if (isAdded() && ok) {
+                Toast.makeText(requireContext(),
+                        approve ? R.string.msg_request_approved : R.string.msg_request_rejected,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void listenForPendingRequests() {
+        requestListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded()) return;
+                UnlockRequest found = null;
+                for (DataSnapshot c : snapshot.getChildren()) {
+                    UnlockRequest r = c.getValue(UnlockRequest.class);
+                    if (r != null && "PENDING".equals(r.getStatus())) {
+                        r.setRequestId(c.getKey());
+                        found = r;
+                    }
+                }
+                pendingRequest = found;
+                if (found != null) {
+                    cardTimeRequest.setVisibility(View.VISIBLE);
+                    tvRequestTitle.setText(getString(R.string.request_pending_title, found.getAppName()));
+                } else {
+                    cardTimeRequest.setVisibility(View.GONE);
+                }
+            }
+
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
+        };
+        firebaseHelper.listenToTimeRequests(deviceId, requestListener);
     }
 
     private void loadSummaryAndStatus() {
@@ -109,9 +160,7 @@ public class HomeFragment extends Fragment {
                 tvChildStatusBadge.setTextColor(ContextCompat.getColor(
                         requireContext(), online ? R.color.colorAccent : R.color.colorOfflineGray));
             }
-
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {}
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
         };
         firebaseHelper.listenToDevice(deviceId, deviceListener);
     }
@@ -137,6 +186,10 @@ public class HomeFragment extends Fragment {
         if (deviceListener != null) {
             firebaseHelper.removeDeviceListener(deviceId, deviceListener);
             deviceListener = null;
+        }
+        if (requestListener != null) {
+            firebaseHelper.removeTimeRequestsListener(deviceId, requestListener);
+            requestListener = null;
         }
         super.onDestroyView();
     }
