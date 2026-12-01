@@ -94,7 +94,7 @@
     <string name="account_info_title">Parent Account</string>
     <string name="btn_logout">Logout</string>
     <string name="about_title">About Parent Guard</string>
-    <string name="about_desc">Parent Guard Admin App v1.0\nManages connected Child Guard devices via Firebase.</string>
+    <string name="about_desc">Parent Guard Admin App v2.0\nManages connected Child Guard devices via Firebase.</string>
     <string name="fcm_channel_name">Child Activity Alerts</string>
 
     <!-- Phase 1 Pro Features -->
@@ -112,7 +112,8 @@
     <string name="btn_reject">Reject</string>
     <string name="msg_request_approved">Approved +15 minutes!</string>
     <string name="msg_request_rejected">Request rejected</string>
-  <!-- Phase 2 Location, Siren & Telemetry -->
+
+    <!-- Phase 2 Location, Siren & Telemetry -->
     <string name="action_ring_siren">🔊 Ring Siren</string>
     <string name="action_live_location">📍 Live Map &amp; Zone</string>
     <string name="msg_siren_sent">Loud siren activated on child phone!</string>
