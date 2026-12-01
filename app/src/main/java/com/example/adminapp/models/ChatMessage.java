@@ -7,19 +7,19 @@ public class ChatMessage {
     private String sender;
     private String message;
     private String direction; // "INCOMING" বা "OUTGOING"
+    private boolean wasDeleted; // [NEW] অ্যান্টি-ডিলিট ট্র্যাকার
     private long timestamp;
 
-    public ChatMessage() {
-        // Firebase deserialization
-    }
+    public ChatMessage() {}
 
-    public ChatMessage(String id, String app, String packageName, String sender, String message, String direction, long timestamp) {
+    public ChatMessage(String id, String app, String packageName, String sender, String message, String direction, boolean wasDeleted, long timestamp) {
         this.id = id;
         this.app = app;
         this.packageName = packageName;
         this.sender = sender;
         this.message = message;
         this.direction = direction;
+        this.wasDeleted = wasDeleted;
         this.timestamp = timestamp;
     }
 
@@ -40,6 +40,9 @@ public class ChatMessage {
 
     public String getDirection() { return direction != null ? direction : "INCOMING"; }
     public void setDirection(String direction) { this.direction = direction; }
+
+    public boolean isWasDeleted() { return wasDeleted; }
+    public void setWasDeleted(boolean wasDeleted) { this.wasDeleted = wasDeleted; }
 
     public long getTimestamp() { return timestamp; }
     public void setTimestamp(long timestamp) { this.timestamp = timestamp; }
