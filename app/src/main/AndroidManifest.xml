@@ -2,7 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -16,7 +15,6 @@
         android:theme="@style/Theme.AdminApp"
         tools:targetApi="34">
 
-        <!-- 1. Splash Screen (Launcher) -->
         <activity
             android:name=".activities.SplashActivity"
             android:exported="true">
@@ -26,49 +24,20 @@
             </intent-filter>
         </activity>
 
-        <!-- 2. Authentication -->
-        <activity
-            android:name=".activities.LoginActivity"
-            android:exported="false" />
+        <activity android:name=".activities.LoginActivity" android:exported="false" />
+        <activity android:name=".activities.SignupActivity" android:exported="false" />
+        <activity android:name=".activities.DeviceListActivity" android:exported="false" />
+        <activity android:name=".activities.AddDeviceActivity" android:exported="false" />
+        <activity android:name=".activities.DashboardActivity" android:exported="false" />
+        <activity android:name=".activities.LocationMapActivity" android:exported="false" />
+        <activity android:name=".activities.SettingsActivity" android:exported="false" />
 
-        <activity
-            android:name=".activities.SignupActivity"
-            android:exported="false" />
+        <!-- নতুন ৪টি মনিটরিং ও কন্ট্রোল অ্যাক্টিভিটি -->
+        <activity android:name=".activities.ChatMonitorActivity" android:exported="false" />
+        <activity android:name=".activities.WebSafetyActivity" android:exported="false" />
+        <activity android:name=".activities.CallMonitorActivity" android:exported="false" />
+        <activity android:name=".activities.YoutubeMonitorActivity" android:exported="false" />
 
-        <!-- 3. Devices & Main Dashboard -->
-        <activity
-            android:name=".activities.DeviceListActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".activities.AddDeviceActivity"
-            android:exported="false" />
-
-        <activity
-            android:name=".activities.DashboardActivity"
-            android:exported="false" />
-
-        <!-- 4. Location Map -->
-        <activity
-            android:name=".activities.LocationMapActivity"
-            android:exported="false" />
-
-        <!-- 5. Settings -->
-        <activity
-            android:name=".activities.SettingsActivity"
-            android:exported="false" />
-
-        <!-- 6. Chat Monitor (Full Chat Reader) -->
-        <activity
-            android:name=".activities.ChatMonitorActivity"
-            android:exported="false" />
-
-        <!-- 7. Web Safety & History -->
-        <activity
-            android:name=".activities.WebSafetyActivity"
-            android:exported="false" />
-
-        <!-- 8. Firebase Cloud Messaging Service -->
         <service
             android:name=".services.FCMService"
             android:exported="false">
@@ -78,5 +47,4 @@
         </service>
 
     </application>
-
 </manifest>
