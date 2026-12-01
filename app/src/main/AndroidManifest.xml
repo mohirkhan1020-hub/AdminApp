@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- ইন্টারনেট, নেটওয়ার্ক ও পুশ নোটিফিকেশন পারমিশন -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -61,7 +62,8 @@
             android:name=".activities.SettingsActivity"
             android:exported="false"
             android:screenOrientation="portrait" />
-      <!-- Phase 2: Live Location & Safe Zone Map -->
+
+        <!-- Phase 2: Live Location & Safe Zone Map -->
         <activity
             android:name=".activities.LocationMapActivity"
             android:exported="false"
