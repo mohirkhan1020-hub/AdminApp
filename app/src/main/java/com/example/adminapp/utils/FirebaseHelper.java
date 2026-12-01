@@ -368,8 +368,6 @@ public class FirebaseHelper {
                 .addOnFailureListener(e -> callback.onComplete(false, e.getMessage()));
     }
 
-    // ==================== PHASE 2: SIREN, LOCATION & SAFE ZONE ====================
-
     public void sendRemoteSiren(String deviceId, SimpleCallback callback) {
         rootRef.child("commands").child(deviceId).child("siren").setValue(true)
                 .addOnSuccessListener(u -> {
@@ -398,15 +396,11 @@ public class FirebaseHelper {
                         List<LocationPoint> points = new ArrayList<>();
                         for (DataSnapshot c : snapshot.getChildren()) {
                             LocationPoint p = c.getValue(LocationPoint.class);
-                            if (p != null && (p.getLat() != 0 || p.getLng() != 0)) {
-                                points.add(p);
-                            }
+                            if (p != null && (p.getLat() != 0 || p.getLng() != 0)) points.add(p);
                         }
                         callback.onLoaded(points);
                     }
-                    @Override public void onCancelled(@NonNull DatabaseError error) {
-                        callback.onLoaded(new ArrayList<>());
-                    }
+                    @Override public void onCancelled(@NonNull DatabaseError error) { callback.onLoaded(new ArrayList<>()); }
                 });
     }
 
@@ -430,8 +424,6 @@ public class FirebaseHelper {
     public void removeSafeZoneListener(String deviceId, ValueEventListener listener) {
         rootRef.child("settings").child(deviceId).child("safeZone").removeEventListener(listener);
     }
-
-    // ==================== REPORTS & ALERTS ====================
 
     public void fetchUsageForDate(String deviceId, String date, UsageCallback callback) {
         rootRef.child("devices").child(deviceId).child("apps")
