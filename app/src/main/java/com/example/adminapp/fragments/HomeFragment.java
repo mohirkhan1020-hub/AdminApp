@@ -2,6 +2,7 @@ package com.example.adminapp.fragments;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,10 +15,12 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.adminapp.R;
+import com.example.adminapp.activities.CallMonitorActivity;
 import com.example.adminapp.activities.ChatMonitorActivity;
 import com.example.adminapp.activities.DashboardActivity;
 import com.example.adminapp.activities.LocationMapActivity;
 import com.example.adminapp.activities.WebSafetyActivity;
+import com.example.adminapp.activities.YoutubeMonitorActivity;
 import com.example.adminapp.models.UnlockRequest;
 import com.example.adminapp.utils.FirebaseHelper;
 import com.google.android.material.button.MaterialButton;
@@ -25,7 +28,12 @@ import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
+import com.google.firebase.database.DatabaseReference;
+import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class HomeFragment extends Fragment {
 
@@ -39,6 +47,15 @@ public class HomeFragment extends Fragment {
     private FirebaseHelper firebaseHelper;
     private ValueEventListener deviceListener, requestListener;
     private UnlockRequest pendingRequest = null;
+
+    // App Approval Banner Views & State
+    private MaterialCardView cardAppApproval;
+    private TextView tvAppApprovalTitle;
+    private DatabaseReference appApprovalsRef;
+    private ValueEventListener appApprovalsListener;
+    private String pendingAppKey = "";
+    private String pendingAppPackage = "";
+    private String pendingAppName = "";
 
     public static HomeFragment newInstance(String deviceId, String deviceName) {
         HomeFragment f = new HomeFragment();
@@ -74,6 +91,12 @@ public class HomeFragment extends Fragment {
         MaterialButton btnApproveRequest = view.findViewById(R.id.btnApproveRequest);
         MaterialButton btnRejectRequest = view.findViewById(R.id.btnRejectRequest);
 
+        // App Approval Views
+        cardAppApproval = view.findViewById(R.id.cardAppApproval);
+        tvAppApprovalTitle = view.findViewById(R.id.tvAppApprovalTitle);
+        MaterialButton btnApproveApp = view.findViewById(R.id.btnApproveApp);
+        MaterialButton btnRejectApp = view.findViewById(R.id.btnRejectApp);
+
         tvChildNameHeader.setText(deviceName);
 
         MaterialCardView cardLockNow = view.findViewById(R.id.cardLockNow);
@@ -82,6 +105,10 @@ public class HomeFragment extends Fragment {
         MaterialCardView cardViewReport = view.findViewById(R.id.cardViewReport);
         MaterialCardView cardRingSiren = view.findViewById(R.id.cardRingSiren);
         MaterialCardView cardLiveLocation = view.findViewById(R.id.cardLiveLocation);
+        MaterialCardView cardChatMonitor = view.findViewById(R.id.cardChatMonitor);
+        MaterialCardView cardWebSafety = view.findViewById(R.id.cardWebSafety);
+        MaterialCardView cardCallMonitor = view.findViewById(R.id.cardCallMonitor);
+        MaterialCardView cardYoutubeMonitor = view.findViewById(R.id.cardYoutubeMonitor);
 
         cardLockNow.setOnClickListener(v -> confirmRemoteLock());
         cardTimeLimit.setOnClickListener(v -> {
@@ -109,44 +136,121 @@ public class HomeFragment extends Fragment {
             startActivity(intent);
         });
 
-        // ডাইনামিক আইডি লুকআপ: চ্যাট মনিটর ও ওয়েব সেফটি (XML-এ আইডি না থাকলেও বিল্ড এরর হবে না)
-        int chatCardId = getResources().getIdentifier("cardChatMonitor", "id", requireContext().getPackageName());
-        if (chatCardId != 0) {
-            View cardChat = view.findViewById(chatCardId);
-            if (cardChat != null) {
-                cardChat.setOnClickListener(v -> openChatMonitor());
-            }
-        }
-
-        int webCardId = getResources().getIdentifier("cardWebSafety", "id", requireContext().getPackageName());
-        if (webCardId != 0) {
-            View cardWeb = view.findViewById(webCardId);
-            if (cardWeb != null) {
-                cardWeb.setOnClickListener(v -> openWebSafety());
-            }
-        }
+        // ৪টি নতুন অ্যাডভান্সড কন্ট্রোল স্ক্রিনের বাটন ক্লিক
+        cardChatMonitor.setOnClickListener(v -> openChatMonitor());
+        cardWebSafety.setOnClickListener(v -> openWebSafety());
+        cardCallMonitor.setOnClickListener(v -> openCallMonitor());
+        cardYoutubeMonitor.setOnClickListener(v -> openYoutubeMonitor());
 
         btnApproveRequest.setOnClickListener(v -> handlePendingRequest(true));
         btnRejectRequest.setOnClickListener(v -> handlePendingRequest(false));
 
+        btnApproveApp.setOnClickListener(v -> handleAppApproval(true));
+        btnRejectApp.setOnClickListener(v -> handleAppApproval(false));
+
         loadSummaryAndStatus();
         listenForPendingRequests();
+        listenForPendingAppApprovals();
     }
 
-    // বাচ্চার সম্পূর্ণ চ্যাট স্ক্রিন ওপেন করার মেথড
     public void openChatMonitor() {
         if (!isAdded() || getContext() == null) return;
-        Intent chatIntent = new Intent(requireContext(), ChatMonitorActivity.class);
-        chatIntent.putExtra(ChatMonitorActivity.EXTRA_DEVICE_ID, deviceId);
-        startActivity(chatIntent);
+        Intent intent = new Intent(requireContext(), ChatMonitorActivity.class);
+        intent.putExtra(ChatMonitorActivity.EXTRA_DEVICE_ID, deviceId);
+        startActivity(intent);
     }
 
-    // ওয়েব সেফটি ও হিস্ট্রি স্ক্রিন ওপেন করার মেথড
     public void openWebSafety() {
         if (!isAdded() || getContext() == null) return;
-        Intent webIntent = new Intent(requireContext(), WebSafetyActivity.class);
-        webIntent.putExtra(WebSafetyActivity.EXTRA_DEVICE_ID, deviceId);
-        startActivity(webIntent);
+        Intent intent = new Intent(requireContext(), WebSafetyActivity.class);
+        intent.putExtra(WebSafetyActivity.EXTRA_DEVICE_ID, deviceId);
+        startActivity(intent);
+    }
+
+    public void openCallMonitor() {
+        if (!isAdded() || getContext() == null) return;
+        Intent intent = new Intent(requireContext(), CallMonitorActivity.class);
+        intent.putExtra(CallMonitorActivity.EXTRA_DEVICE_ID, deviceId);
+        startActivity(intent);
+    }
+
+    public void openYoutubeMonitor() {
+        if (!isAdded() || getContext() == null) return;
+        Intent intent = new Intent(requireContext(), YoutubeMonitorActivity.class);
+        intent.putExtra(YoutubeMonitorActivity.EXTRA_DEVICE_ID, deviceId);
+        startActivity(intent);
+    }
+
+    private void listenForPendingAppApprovals() {
+        if (TextUtils.isEmpty(deviceId)) return;
+        appApprovalsRef = FirebaseDatabase.getInstance().getReference("requests")
+                .child(deviceId).child("appApprovals");
+
+        appApprovalsListener = new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                if (!isAdded()) return;
+                String foundKey = "";
+                String foundPkg = "";
+                String foundName = "";
+
+                for (DataSnapshot c : snapshot.getChildren()) {
+                    String status = c.child("status").getValue(String.class);
+                    if ("PENDING".equals(status) && c.getKey() != null) {
+                        foundKey = c.getKey();
+                        foundPkg = c.child("packageName").getValue(String.class);
+                        foundName = c.child("appName").getValue(String.class);
+                        break;
+                    }
+                }
+
+                pendingAppKey = foundKey;
+                pendingAppPackage = foundPkg != null ? foundPkg : "";
+                pendingAppName = foundName != null ? foundName : pendingAppPackage;
+
+                if (!TextUtils.isEmpty(pendingAppKey)) {
+                    cardAppApproval.setVisibility(View.VISIBLE);
+                    tvAppApprovalTitle.setText("New App Installed: " + pendingAppName);
+                } else {
+                    cardAppApproval.setVisibility(View.GONE);
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {}
+        };
+        appApprovalsRef.addValueEventListener(appApprovalsListener);
+    }
+
+    private void handleAppApproval(boolean allow) {
+        if (TextUtils.isEmpty(pendingAppKey)) return;
+
+        if (allow) {
+            appApprovalsRef.child(pendingAppKey).child("status").setValue("APPROVED");
+            Toast.makeText(requireContext(), pendingAppName + " allowed!", Toast.LENGTH_SHORT).show();
+        } else {
+            appApprovalsRef.child(pendingAppKey).child("status").setValue("REJECTED");
+            // ব্লক লিস্টে পার্মানেন্টলি যুক্ত করে দেওয়া
+            DatabaseReference blockedRef = FirebaseDatabase.getInstance().getReference("settings")
+                    .child(deviceId).child("blockedApps");
+            blockedRef.addListenerForSingleValueEvent(new ValueEventListener() {
+                @Override
+                public void onDataChange(@NonNull DataSnapshot snapshot) {
+                    List<String> list = new ArrayList<>();
+                    for (DataSnapshot c : snapshot.getChildren()) {
+                        Object val = c.getValue();
+                        if (val instanceof String) list.add((String) val);
+                    }
+                    if (!TextUtils.isEmpty(pendingAppPackage) && !list.contains(pendingAppPackage)) {
+                        list.add(pendingAppPackage);
+                        blockedRef.setValue(list);
+                    }
+                }
+                @Override
+                public void onCancelled(@NonNull DatabaseError error) {}
+            });
+            Toast.makeText(requireContext(), pendingAppName + " permanently blocked!", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void handlePendingRequest(boolean approve) {
@@ -249,6 +353,10 @@ public class HomeFragment extends Fragment {
         if (requestListener != null) {
             firebaseHelper.removeTimeRequestsListener(deviceId, requestListener);
             requestListener = null;
+        }
+        if (appApprovalsRef != null && appApprovalsListener != null) {
+            appApprovalsRef.removeEventListener(appApprovalsListener);
+            appApprovalsListener = null;
         }
         super.onDestroyView();
     }
