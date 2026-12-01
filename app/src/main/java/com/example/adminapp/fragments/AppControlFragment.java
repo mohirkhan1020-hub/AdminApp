@@ -2,10 +2,15 @@ package com.example.adminapp.fragments;
 
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -19,12 +24,13 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.adminapp.R;
 import com.example.adminapp.adapters.AppListAdapter;
+import com.example.adminapp.models.AppInfo;
 import com.example.adminapp.utils.AdminViewModel;
 import com.example.adminapp.utils.FirebaseHelper;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 
-// [7] AppControlFragment: Search & Block/Unblock child apps + Save Changes
 public class AppControlFragment extends Fragment {
 
     private static final String ARG_ID = "arg_id";
@@ -60,6 +66,7 @@ public class AppControlFragment extends Fragment {
         ExtendedFloatingActionButton fabSave = view.findViewById(R.id.fabSaveBlocklist);
 
         adapter = new AppListAdapter();
+        adapter.setOnAppOptionsClickListener(this::showAppOptionsDialog);
         rvApps.setLayoutManager(new LinearLayoutManager(requireContext()));
         rvApps.setAdapter(adapter);
 
@@ -84,14 +91,50 @@ public class AppControlFragment extends Fragment {
         });
 
         FirebaseHelper firebaseHelper = new FirebaseHelper(requireContext());
-        fabSave.setOnClickListener(v -> {
-            firebaseHelper.saveBlockedApps(deviceId, adapter.getBlockedPackageNames(), (ok, msg) -> {
-                if (isAdded()) {
-                    Toast.makeText(requireContext(),
-                            ok ? getString(R.string.msg_blocklist_saved) : msg,
-                            Toast.LENGTH_SHORT).show();
-                }
-            });
-        });
+        fabSave.setOnClickListener(v ->
+                firebaseHelper.saveAppControlSettings(deviceId, adapter.getAllApps(), (ok, msg) -> {
+                    if (isAdded()) {
+                        Toast.makeText(requireContext(),
+                                ok ? getString(R.string.msg_blocklist_saved) : msg,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                }));
+    }
+
+    private void showAppOptionsDialog(AppInfo app, int position) {
+        LinearLayout container = new LinearLayout(requireContext());
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        container.setPadding(pad, pad / 2, pad, 0);
+
+        TextView lbl = new TextView(requireContext());
+        lbl.setText(R.string.label_daily_app_limit);
+        container.addView(lbl);
+
+        EditText etLimit = new EditText(requireContext());
+        etLimit.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etLimit.setText(String.valueOf(app.getDailyLimitMin()));
+        container.addView(etLimit);
+
+        CheckBox cbStudy = new CheckBox(requireContext());
+        cbStudy.setText(R.string.cb_mark_study_app);
+        cbStudy.setChecked(app.isStudyApp());
+        container.addView(cbStudy);
+
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(getString(R.string.dialog_app_options_title, app.getAppName()))
+                .setView(container)
+                .setPositiveButton("Apply", (d, w) -> {
+                    String val = etLimit.getText().toString().trim();
+                    int mins = 0;
+                    if (!TextUtils.isEmpty(val)) {
+                        try { mins = Integer.parseInt(val); } catch (NumberFormatException ignored) {}
+                    }
+                    app.setDailyLimitMin(Math.max(0, mins));
+                    app.setStudyApp(cbStudy.isChecked());
+                    adapter.notifyItemChanged(position);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 }
