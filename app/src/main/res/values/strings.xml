@@ -95,4 +95,5 @@
     <string name="about_title">About Parent Guard</string>
     <string name="about_desc">Parent Guard Admin App v1.0\nManages connected Child Guard devices via Firebase.</string>
     <string name="fcm_channel_name">Child Activity Alerts</string>
+  <string name="just_now">Just now</string>
 </resources>
