@@ -1,12 +1,16 @@
 package com.example.adminapp.activities;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.format.DateUtils;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -25,76 +29,97 @@ import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.ValueEventListener;
 
-import org.osmdroid.api.IGeoPoint;
-import org.osmdroid.config.Configuration;
-import org.osmdroid.tileprovider.tilesource.XYTileSource;
-import org.osmdroid.util.GeoPoint;
-import org.osmdroid.util.MapTileIndex;
-import org.osmdroid.views.MapView;
-import org.osmdroid.views.overlay.Marker;
-import org.osmdroid.views.overlay.Polygon;
-import org.osmdroid.views.overlay.Polyline;
-
-import java.io.File;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 public class LocationMapActivity extends AppCompatActivity {
 
-    private MapView mapView;
+    private WebView mapWebView;
     private TextView tvLocationInfo;
     private FirebaseHelper firebaseHelper;
 
     private String deviceId = "";
     private String deviceName = "Child Device";
 
-    private Marker childMarker;
-    private Polygon safeZoneCircle;
-    private Polyline routePolyline;
-    private GeoPoint lastChildPoint = null;
+    private double currentLat = 0;
+    private double currentLng = 0;
+    private boolean isMapLoaded = false;
     private boolean showingRoute = false;
 
     private ValueEventListener locationListener;
     private ValueEventListener safeZoneListener;
 
-    // 403 ব্লক ছাড়া ফ্রি হাই-স্পিড CARTO টাইল সার্ভার (Google Maps-এর মতো ক্লিয়ার রাস্তাঘাট)
-    private static final XYTileSource CARTO_VOYAGER = new XYTileSource(
-            "CartoVoyager",
-            0, 19, 256, ".png",
-            new String[]{
-                    "https://a.basemaps.cartocdn.com/rastertiles/voyager/",
-                    "https://b.basemaps.cartocdn.com/rastertiles/voyager/",
-                    "https://c.basemaps.cartocdn.com/rastertiles/voyager/",
-                    "https://d.basemaps.cartocdn.com/rastertiles/voyager/"
-            }
-    ) {
-        @Override
-        public String getTileURLString(long pMapTileIndex) {
-            return getBaseUrl() + MapTileIndex.getZoom(pMapTileIndex) + "/"
-                    + MapTileIndex.getX(pMapTileIndex) + "/"
-                    + MapTileIndex.getY(pMapTileIndex) + mImageFilenameEnding;
-        }
-    };
+    // কোনো API Key ছাড়া ১০০% ক্লিয়ার Google Maps রোডম্যাপ রেন্ডারার HTML
+    private static final String LEAFLET_HTML = "<!DOCTYPE html>\n" +
+            "<html>\n" +
+            "<head>\n" +
+            "  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\" />\n" +
+            "  <link rel=\"stylesheet\" href=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.css\" />\n" +
+            "  <script src=\"https://unpkg.com/leaflet@1.9.4/dist/leaflet.js\"></script>\n" +
+            "  <style>\n" +
+            "    body, html, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: #f0f0f0; }\n" +
+            "    .leaflet-control-attribution { font-size: 9px; }\n" +
+            "  </style>\n" +
+            "</head>\n" +
+            "<body>\n" +
+            "  <div id=\"map\"></div>\n" +
+            "  <script>\n" +
+            "    var map = L.map('map', { zoomControl: false }).setView([29.2759, 47.9584], 16);\n" +
+            "    L.control.zoom({ position: 'bottomright' }).addTo(map);\n" +
+            "\n" +
+            "    // Google Maps Roadmap Hybrid tiles (NO API KEY REQUIRED, 100% UNBLOCKED)\n" +
+            "    L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {\n" +
+            "      maxZoom: 20,\n" +
+            "      subdomains: ['mt0', 'mt1', 'mt2', 'mt3']\n" +
+            "    }).addTo(map);\n" +
+            "\n" +
+            "    var childMarker = null;\n" +
+            "    var safeZoneCircle = null;\n" +
+            "    var routePolyline = null;\n" +
+            "\n" +
+            "    function updateChildLocation(lat, lng, name) {\n" +
+            "      if (!childMarker) {\n" +
+            "        childMarker = L.marker([lat, lng]).addTo(map).bindPopup('<b>' + name + '</b>').openPopup();\n" +
+            "        map.setView([lat, lng], 16);\n" +
+            "      } else {\n" +
+            "        childMarker.setLatLng([lat, lng]);\n" +
+            "        childMarker.getPopup().setContent('<b>' + name + '</b>');\n" +
+            "      }\n" +
+            "    }\n" +
+            "\n" +
+            "    function updateSafeZone(lat, lng, radiusMeters, enabled) {\n" +
+            "      if (safeZoneCircle) { map.removeLayer(safeZoneCircle); safeZoneCircle = null; }\n" +
+            "      if (enabled && lat && lng) {\n" +
+            "        safeZoneCircle = L.circle([lat, lng], {\n" +
+            "          color: '#4CAF50',\n" +
+            "          fillColor: '#4CAF50',\n" +
+            "          fillOpacity: 0.2,\n" +
+            "          radius: radiusMeters\n" +
+            "        }).addTo(map);\n" +
+            "      }\n" +
+            "    }\n" +
+            "\n" +
+            "    function setRoute(pointsJson) {\n" +
+            "      if (routePolyline) { map.removeLayer(routePolyline); routePolyline = null; }\n" +
+            "      if (pointsJson && pointsJson.length > 0) {\n" +
+            "        routePolyline = L.polyline(pointsJson, { color: '#3F51B5', weight: 5 }).addTo(map);\n" +
+            "        map.fitBounds(routePolyline.getBounds(), { padding: [40, 40] });\n" +
+            "      }\n" +
+            "    }\n" +
+            "\n" +
+            "    map.on('click', function(e) {\n" +
+            "      AndroidBridge.onMapClicked(e.latlng.lat, e.latlng.lng);\n" +
+            "    });\n" +
+            "  </script>\n" +
+            "</body>\n" +
+            "</html>";
 
+    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // ১. কনফিগারেশন সেট করা
-        Configuration.getInstance().load(this, getSharedPreferences("osmdroid", MODE_PRIVATE));
-        Configuration.getInstance().setUserAgentValue("ParentGuardAdmin/2.5 (" + System.currentTimeMillis() + ")");
-
-        // ২. আগের ৪MD 403 ব্লকের দূষিত ক্যাশ ক্লিন করা
-        try {
-            File tileCache = Configuration.getInstance().getOsmdroidTileCache();
-            if (tileCache != null && tileCache.exists()) {
-                deleteDir(tileCache);
-            }
-        } catch (Exception ignored) {}
-
         setContentView(R.layout.activity_location_map);
 
         deviceId = getIntent().getStringExtra(DashboardActivity.EXTRA_DEVICE_ID);
@@ -113,19 +138,30 @@ public class LocationMapActivity extends AppCompatActivity {
         tvLocationInfo = findViewById(R.id.tvLocationInfo);
         MaterialButton btnSetSafeZone = findViewById(R.id.btnSetSafeZone);
         MaterialButton btnToggleRoute = findViewById(R.id.btnToggleRoute);
+        mapWebView = findViewById(R.id.mapWebView);
 
-        mapView = findViewById(R.id.mapView);
-        // ব্লক হওয়া MAPNIK এর বদলে CARTO_VOYAGER ব্যবহার করা হলো
-        mapView.setTileSource(CARTO_VOYAGER);
-        mapView.setMultiTouchControls(true);
-        mapView.getController().setZoom(16.5);
+        // WebView ইঞ্জিন সেটআপ
+        WebSettings ws = mapWebView.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setCacheMode(WebSettings.LOAD_DEFAULT);
+        mapWebView.setWebChromeClient(new WebChromeClient());
+        mapWebView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void onMapClicked(double lat, double lng) {
+                // ম্যাপে ক্লিক করলে টার্গেট পয়েন্ট আপডেট করা
+                currentLat = lat;
+                currentLng = lng;
+            }
+        }, "AndroidBridge");
 
-        // লোকেশন টেক্সটে চাপলে সরাসরি Google Maps অ্যাপেও চলে যাবে
+        mapWebView.loadDataWithBaseURL("https://maps.google.com", LEAFLET_HTML, "text/html", "UTF-8", null);
+        mapWebView.postDelayed(() -> isMapLoaded = true, 1200L);
+
         tvLocationInfo.setOnClickListener(v -> {
-            if (lastChildPoint != null) {
+            if (currentLat != 0 && currentLng != 0) {
                 Uri uri = Uri.parse(String.format(Locale.US, "geo:%f,%f?q=%f,%f(%s)",
-                        lastChildPoint.getLatitude(), lastChildPoint.getLongitude(),
-                        lastChildPoint.getLatitude(), lastChildPoint.getLongitude(), deviceName));
+                        currentLat, currentLng, currentLat, currentLng, deviceName));
                 startActivity(new Intent(Intent.ACTION_VIEW, uri));
             }
         });
@@ -147,31 +183,17 @@ public class LocationMapActivity extends AppCompatActivity {
                 Object timeObj = snapshot.child("time").getValue();
                 if (!(latObj instanceof Number) || !(lngObj instanceof Number)) return;
 
-                double lat = ((Number) latObj).doubleValue();
-                double lng = ((Number) lngObj).doubleValue();
+                currentLat = ((Number) latObj).doubleValue();
+                currentLng = ((Number) lngObj).doubleValue();
                 long time = timeObj instanceof Number ? ((Number) timeObj).longValue() : System.currentTimeMillis();
 
-                GeoPoint pt = new GeoPoint(lat, lng);
-                boolean firstFix = (lastChildPoint == null);
-                lastChildPoint = pt;
-
-                if (childMarker == null) {
-                    childMarker = new Marker(mapView);
-                    childMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
-                    mapView.getOverlays().add(childMarker);
-                }
-                childMarker.setPosition(pt);
-                childMarker.setTitle(deviceName);
-
-                if (firstFix) {
-                    mapView.getController().animateTo(pt);
-                }
-                mapView.invalidate();
+                String js = String.format(Locale.US, "updateChildLocation(%f, %f, '%s');", currentLat, currentLng, deviceName);
+                mapWebView.evaluateJavascript(js, null);
 
                 CharSequence rel = DateUtils.getRelativeTimeSpanString(
                         time, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS);
                 tvLocationInfo.setText(String.format(Locale.US,
-                        "📍 %.5f, %.5f  •  %s (Tap for Google Maps)", lat, lng, rel));
+                        "📍 %.5f, %.5f  •  %s (Tap for Google Maps App)", currentLat, currentLng, rel));
             }
 
             @Override public void onCancelled(@NonNull DatabaseError error) {}
@@ -183,30 +205,17 @@ public class LocationMapActivity extends AppCompatActivity {
         safeZoneListener = new ValueEventListener() {
             @Override
             public void onDataChange(@NonNull DataSnapshot s) {
-                if (safeZoneCircle != null) {
-                    mapView.getOverlays().remove(safeZoneCircle);
-                    safeZoneCircle = null;
-                }
                 boolean enabled = Boolean.TRUE.equals(s.child("enabled").getValue(Boolean.class));
                 Object latObj = s.child("lat").getValue();
                 Object lngObj = s.child("lng").getValue();
                 Object radObj = s.child("radiusMeters").getValue();
-                if (!enabled || !(latObj instanceof Number) || !(lngObj instanceof Number)) {
-                    mapView.invalidate();
-                    return;
-                }
 
-                double lat = ((Number) latObj).doubleValue();
-                double lng = ((Number) lngObj).doubleValue();
-                double radius = radObj instanceof Number ? ((Number) radObj).doubleValue() : 200.0;
+                double lat = latObj instanceof Number ? ((Number) latObj).doubleValue() : 0;
+                double lng = lngObj instanceof Number ? ((Number) lngObj).doubleValue() : 0;
+                double rad = radObj instanceof Number ? ((Number) radObj).doubleValue() : 200;
 
-                safeZoneCircle = new Polygon(mapView);
-                safeZoneCircle.setPoints(Polygon.pointsAsCircle(new GeoPoint(lat, lng), radius));
-                safeZoneCircle.getFillPaint().setColor(0x264CAF50);
-                safeZoneCircle.getOutlinePaint().setColor(Color.parseColor("#4CAF50"));
-                safeZoneCircle.getOutlinePaint().setStrokeWidth(4f);
-                mapView.getOverlays().add(0, safeZoneCircle);
-                mapView.invalidate();
+                String js = String.format(Locale.US, "updateSafeZone(%f, %f, %f, %b);", lat, lng, rad, enabled);
+                mapWebView.evaluateJavascript(js, null);
             }
 
             @Override public void onCancelled(@NonNull DatabaseError error) {}
@@ -215,8 +224,6 @@ public class LocationMapActivity extends AppCompatActivity {
     }
 
     private void showSafeZoneDialog() {
-        IGeoPoint target = lastChildPoint != null ? lastChildPoint : mapView.getMapCenter();
-
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (20 * getResources().getDisplayMetrics().density);
@@ -244,7 +251,7 @@ public class LocationMapActivity extends AppCompatActivity {
                         radius = Math.max(50f, Float.parseFloat(etRadius.getText().toString().trim()));
                     } catch (Exception ignored) {}
 
-                    firebaseHelper.saveSafeZone(deviceId, name, target.getLatitude(), target.getLongitude(),
+                    firebaseHelper.saveSafeZone(deviceId, name, currentLat, currentLng,
                             radius, true, (ok, msg) -> Toast.makeText(this,
                                     ok ? getString(R.string.msg_safe_zone_saved) : msg,
                                     Toast.LENGTH_SHORT).show());
@@ -258,11 +265,7 @@ public class LocationMapActivity extends AppCompatActivity {
     private void toggleHistoryRoute(MaterialButton btn) {
         if (showingRoute) {
             showingRoute = false;
-            if (routePolyline != null) {
-                mapView.getOverlays().remove(routePolyline);
-                routePolyline = null;
-                mapView.invalidate();
-            }
+            mapWebView.evaluateJavascript("setRoute([]);", null);
             btn.setText(R.string.btn_toggle_route);
             return;
         }
@@ -276,46 +279,16 @@ public class LocationMapActivity extends AppCompatActivity {
             showingRoute = true;
             btn.setText("Hide Route");
 
-            List<GeoPoint> geoPoints = new ArrayList<>();
-            for (LocationPoint p : points) {
-                geoPoints.add(new GeoPoint(p.getLat(), p.getLng()));
+            StringBuilder sb = new StringBuilder("[");
+            for (int i = 0; i < points.size(); i++) {
+                LocationPoint p = points.get(i);
+                if (i > 0) sb.append(",");
+                sb.append(String.format(Locale.US, "[%f,%f]", p.getLat(), p.getLng()));
             }
-            if (routePolyline != null) mapView.getOverlays().remove(routePolyline);
-            routePolyline = new Polyline(mapView);
-            routePolyline.setPoints(geoPoints);
-            routePolyline.getOutlinePaint().setColor(Color.parseColor("#3F51B5"));
-            routePolyline.getOutlinePaint().setStrokeWidth(8f);
-            mapView.getOverlays().add(routePolyline);
-            mapView.invalidate();
+            sb.append("]");
+
+            mapWebView.evaluateJavascript("setRoute(" + sb + ");", null);
         });
-    }
-
-    private boolean deleteDir(File dir) {
-        if (dir != null && dir.isDirectory()) {
-            String[] children = dir.list();
-            if (children != null) {
-                for (String child : children) {
-                    boolean success = deleteDir(new File(dir, child));
-                    if (!success) return false;
-                }
-            }
-            return dir.delete();
-        } else if (dir != null && dir.isFile()) {
-            return dir.delete();
-        }
-        return false;
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        mapView.onResume();
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        mapView.onPause();
     }
 
     @Override
