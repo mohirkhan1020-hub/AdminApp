@@ -1,10 +1,11 @@
 package com.example.adminapp.models;
 
-// Installed app model on child phone
 public class AppInfo {
     private String packageName;
     private String appName;
     private boolean blocked;
+    private int dailyLimitMin;
+    private boolean studyApp;
 
     public AppInfo() {}
 
@@ -22,4 +23,10 @@ public class AppInfo {
 
     public boolean isBlocked() { return blocked; }
     public void setBlocked(boolean blocked) { this.blocked = blocked; }
+
+    public int getDailyLimitMin() { return dailyLimitMin; }
+    public void setDailyLimitMin(int dailyLimitMin) { this.dailyLimitMin = dailyLimitMin; }
+
+    public boolean isStudyApp() { return studyApp; }
+    public void setStudyApp(boolean studyApp) { this.studyApp = studyApp; }
 }
