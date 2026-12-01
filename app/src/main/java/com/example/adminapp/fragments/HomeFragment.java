@@ -218,3 +218,12 @@ public class HomeFragment extends Fragment {
         super.onDestroyView();
     }
 }
+// বাচ্চার সম্পূর্ণ চ্যাট স্ক্রিন ওপেন
+Intent chatIntent = new Intent(getContext(), ChatMonitorActivity.class);
+chatIntent.putExtra(ChatMonitorActivity.EXTRA_DEVICE_ID, selectedDeviceId);
+startActivity(chatIntent);
+
+// ওয়েব সেফটি ও হিস্ট্রি স্ক্রিন ওপেন
+Intent webIntent = new Intent(getContext(), WebSafetyActivity.class);
+webIntent.putExtra(WebSafetyActivity.EXTRA_DEVICE_ID, selectedDeviceId);
+startActivity(webIntent);
