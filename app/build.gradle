@@ -44,7 +44,10 @@ dependencies {
     // MPAndroidChart (Pie & Bar Charts)
     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
 
-    // Firebase Auth (Email/Password), Realtime Database & FCM
+    // ফ্রি OpenStreetMap লাইব্রেরি (Live Location & Safe Zone ম্যাপের জন্য)
+    implementation 'org.osmdroid:osmdroid-android:6.1.20'
+
+    // Firebase Auth, Realtime Database & FCM
     implementation platform('com.google.firebase:firebase-bom:33.5.1')
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-database'
