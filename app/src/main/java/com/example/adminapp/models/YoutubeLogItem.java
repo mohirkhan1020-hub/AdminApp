@@ -4,18 +4,10 @@ public class YoutubeLogItem {
     private String id;
     private String title;
     private String channelOrQuery;
-    private String type; // "WATCHED" অথবা "SEARCHED"
+    private String type; // "WATCHED" or "SEARCHED"
     private long timestamp;
 
     public YoutubeLogItem() {}
-
-    public YoutubeLogItem(String id, String title, String channelOrQuery, String type, long timestamp) {
-        this.id = id;
-        this.title = title;
-        this.channelOrQuery = channelOrQuery;
-        this.type = type;
-        this.timestamp = timestamp;
-    }
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
