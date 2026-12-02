@@ -6,7 +6,6 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.adminapp.R;
@@ -25,9 +24,7 @@ public class WebLogAdapter extends RecyclerView.Adapter<WebLogAdapter.WebLogView
 
     public void setLogs(List<WebLog> list) {
         logs.clear();
-        if (list != null) {
-            logs.addAll(list);
-        }
+        if (list != null) logs.addAll(list);
         notifyDataSetChanged();
     }
 
@@ -46,27 +43,21 @@ public class WebLogAdapter extends RecyclerView.Adapter<WebLogAdapter.WebLogView
 
         if (log.isBlocked()) {
             holder.tvStatusBadge.setText("BLOCKED");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), android.R.color.holo_red_dark));
+            holder.tvStatusBadge.setTextColor(0xFFDC2626);
             holder.tvReason.setVisibility(View.VISIBLE);
             holder.tvReason.setText("Reason: " + log.getReason());
         } else {
-            holder.tvStatusBadge.setText("VISITED");
-            holder.tvStatusBadge.setTextColor(ContextCompat.getColor(holder.itemView.getContext(), android.R.color.holo_green_dark));
+            holder.tvStatusBadge.setText("ALLOWED");
+            holder.tvStatusBadge.setTextColor(0xFF059669);
             holder.tvReason.setVisibility(View.GONE);
         }
     }
 
     @Override
-    public int getItemCount() {
-        return logs.size();
-    }
+    public int getItemCount() { return logs.size(); }
 
     static class WebLogViewHolder extends RecyclerView.ViewHolder {
-        final TextView tvUrl;
-        final TextView tvTime;
-        final TextView tvStatusBadge;
-        final TextView tvReason;
-
+        final TextView tvUrl, tvTime, tvStatusBadge, tvReason;
         WebLogViewHolder(@NonNull View itemView) {
             super(itemView);
             tvUrl = itemView.findViewById(R.id.tvWebUrl);
