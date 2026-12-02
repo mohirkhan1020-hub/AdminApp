@@ -3,24 +3,27 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F172A"
+    android:background="#F4F7FC"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarYoutube"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="#1E293B"
+        android:background="#2563EB"
+        app:navigationIconTint="#FFFFFF"
         app:title="YouTube &amp; Shorts Monitor ▶️"
         app:titleTextColor="#FFFFFF" />
 
-    <!-- রিলস ও শর্টস কোটা কার্ড -->
-    <androidx.cardview.widget.CardView
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="12dp"
-        app:cardBackgroundColor="#1E293B"
-        app:cardCornerRadius="10dp">
+        android:layout_margin="14dp"
+        app:cardBackgroundColor="#FFFFFF"
+        app:cardCornerRadius="14dp"
+        app:cardElevation="1dp"
+        app:strokeColor="#E2E8F0"
+        app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -32,7 +35,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Daily Shorts / Reels Quota"
-                android:textColor="#FFFFFF"
+                android:textColor="#1E293B"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -40,8 +43,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Separate limit for short addictive videos"
-                android:textColor="#94A3B8"
+                android:text="Set 0 to block YouTube Shorts &amp; Reels completely"
+                android:textColor="#64748B"
                 android:textSize="12sp" />
 
             <LinearLayout
@@ -54,30 +57,31 @@
                 <EditText
                     android:id="@+id/etReelsQuotaInput"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:background="#0F172A"
-                    android:hint="Minutes (e.g. 20)"
+                    android:background="#F8FAFC"
+                    android:hint="0 = Block, or minutes"
                     android:inputType="number"
-                    android:padding="12dp"
-                    android:textColor="#FFFFFF"
-                    android:textColorHint="#64748B" />
+                    android:paddingHorizontal="12dp"
+                    android:textColor="#1E293B"
+                    android:textColorHint="#94A3B8" />
 
-                <Button
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveReelsQuota"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_marginStart="8dp"
-                    android:text="Save" />
+                    android:text="Save"
+                    app:backgroundTint="#2563EB"
+                    app:cornerRadius="10dp" />
             </LinearLayout>
         </LinearLayout>
-    </androidx.cardview.widget.CardView>
+    </com.google.android.material.card.MaterialCardView>
 
-    <!-- তারিখ নির্বাচন বার -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#1E293B"
+        android:background="#FFFFFF"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
@@ -89,17 +93,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Date: Today"
-            android:textColor="#38BDF8"
+            android:textColor="#1E293B"
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPickYtDate"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:text="Change Date"
-            android:textColor="#FFFFFF" />
+            android:textColor="#2563EB" />
     </LinearLayout>
 
     <ProgressBar
@@ -116,7 +120,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="60dp"
         android:gravity="center"
-        android:text="No YouTube watch or search logs found for this date."
+        android:text="No YouTube watch or search logs found."
         android:textColor="#64748B"
         android:textSize="14sp"
         android:visibility="gone" />
