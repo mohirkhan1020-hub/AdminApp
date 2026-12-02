@@ -42,36 +42,32 @@ public class CallLogAdapter extends RecyclerView.Adapter<CallLogAdapter.CallVH> 
         holder.tvPhoneNumber.setText(call.getNumber());
         holder.tvCallTime.setText(timeFormat.format(new Date(call.getTimestamp())));
 
-        // ডিউরেশন ফরম্যাট
         long sec = call.getDurationSeconds();
         if (sec > 0) {
             holder.tvDuration.setVisibility(View.VISIBLE);
-            holder.tvDuration.setText(String.format(Locale.getDefault(), "⏱ %02dm %02ds", sec / 60, sec % 60));
+            holder.tvDuration.setText(String.format(Locale.getDefault(), "%02dm %02ds", sec / 60, sec % 60));
         } else {
             holder.tvDuration.setVisibility(View.GONE);
         }
 
-        // কলের ধরন ও আইকন
         String type = call.getType();
         if ("BLOCKED".equals(type)) {
-            holder.tvCallTypeBadge.setText("🚫 BLOCKED");
-            holder.tvCallTypeBadge.setTextColor(0xFFEF4444);
+            holder.tvCallTypeBadge.setText("BLOCKED");
+            holder.tvCallTypeBadge.setTextColor(0xFFDC2626);
         } else if ("MISSED".equals(type)) {
-            holder.tvCallTypeBadge.setText("↙ MISSED");
-            holder.tvCallTypeBadge.setTextColor(0xFFF59E0B);
+            holder.tvCallTypeBadge.setText("MISSED");
+            holder.tvCallTypeBadge.setTextColor(0xFFD97706);
         } else if ("OUTGOING".equals(type)) {
-            holder.tvCallTypeBadge.setText("↗ OUTGOING");
-            holder.tvCallTypeBadge.setTextColor(0xFF38BDF8);
+            holder.tvCallTypeBadge.setText("OUTGOING");
+            holder.tvCallTypeBadge.setTextColor(0xFF2563EB);
         } else {
-            holder.tvCallTypeBadge.setText("↘ INCOMING");
-            holder.tvCallTypeBadge.setTextColor(0xFF10B981);
+            holder.tvCallTypeBadge.setText("INCOMING");
+            holder.tvCallTypeBadge.setTextColor(0xFF059669);
         }
     }
 
     @Override
-    public int getItemCount() {
-        return callList.size();
-    }
+    public int getItemCount() { return callList.size(); }
 
     static class CallVH extends RecyclerView.ViewHolder {
         final TextView tvContactName, tvPhoneNumber, tvCallTypeBadge, tvDuration, tvCallTime;
