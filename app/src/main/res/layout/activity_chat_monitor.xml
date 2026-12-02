@@ -3,26 +3,26 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0F172A"
+    android:background="#F4F7FC"
     android:orientation="vertical">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbarChat"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="#1E293B"
-        app:title="Chat Monitor 💬"
+        android:background="#2563EB"
+        app:navigationIconTint="#FFFFFF"
+        app:title="Chat Inbox 💬"
         app:titleTextColor="#FFFFFF" />
 
-    <!-- Date selector -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#1E293B"
+        android:background="#FFFFFF"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="8dp">
+        android:paddingVertical="10dp">
 
         <TextView
             android:id="@+id/tvSelectedDate"
@@ -30,26 +30,25 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="Date: Today"
-            android:textColor="#38BDF8"
+            android:textColor="#1E293B"
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnPickDate"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:text="Change Date"
-            android:textColor="#FFFFFF" />
+            android:textColor="#2563EB" />
     </LinearLayout>
 
-    <!-- App Filter Horizontal Chips (WhatsApp, Messenger, Telegram, SMS) -->
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#162032"
+        android:background="#FFFFFF"
         android:paddingHorizontal="12dp"
-        android:paddingVertical="6dp"
+        android:paddingBottom="8dp"
         android:scrollbars="none">
 
         <com.google.android.material.chip.ChipGroup
@@ -64,40 +63,35 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="All Apps"
-                android:textColor="#FFFFFF" />
+                android:text="All" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipWhatsApp"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="WhatsApp"
-                android:textColor="#FFFFFF" />
+                android:text="WhatsApp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipMessenger"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Messenger"
-                android:textColor="#FFFFFF" />
+                android:text="Messenger" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipTelegram"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Telegram"
-                android:textColor="#FFFFFF" />
+                android:text="Telegram" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipSMS"
                 style="@style/Widget.MaterialComponents.Chip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SMS"
-                android:textColor="#FFFFFF" />
+                android:text="SMS" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
@@ -106,7 +100,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginTop="30dp"
+        android:layout_marginTop="32dp"
         android:visibility="gone" />
 
     <TextView
@@ -115,17 +109,16 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="60dp"
         android:gravity="center"
-        android:text="No messages logged for this date / app."
+        android:text="No conversations logged for this date."
         android:textColor="#64748B"
         android:textSize="14sp"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recyclerChats"
+        android:id="@+id/recyclerChatThreads"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipToPadding="false"
         android:paddingTop="8dp"
         android:paddingBottom="16dp" />
 </LinearLayout>
