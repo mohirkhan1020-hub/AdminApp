@@ -3,7 +3,6 @@ package com.example.adminapp.activities;
 import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,6 +16,7 @@ import com.example.adminapp.R;
 import com.example.adminapp.adapters.CallLogAdapter;
 import com.example.adminapp.models.CallLogItem;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
@@ -68,7 +68,7 @@ public class CallMonitorActivity extends AppCompatActivity {
         tvCallSelectedDate = findViewById(R.id.tvCallSelectedDate);
         tvNoCalls = findViewById(R.id.tvNoCalls);
         progressCalls = findViewById(R.id.progressCalls);
-        Button btnPickCallDate = findViewById(R.id.btnPickCallDate);
+        MaterialButton btnPickCallDate = findViewById(R.id.btnPickCallDate);
         RecyclerView recyclerCalls = findViewById(R.id.recyclerCalls);
 
         adapter = new CallLogAdapter();
