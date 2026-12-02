@@ -32,8 +32,11 @@ import com.google.firebase.database.DatabaseReference;
 import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class HomeFragment extends Fragment {
 
@@ -42,13 +45,14 @@ public class HomeFragment extends Fragment {
 
     private String deviceId = "";
     private String deviceName = "Child Device";
-    private TextView tvChildNameHeader, tvChildStatusBadge, tvCurrentLimitSummary, tvTelemetryStatus, tvRequestTitle;
+    private TextView tvChildNameHeader, tvChildStatusBadge, tvCurrentLimitSummary;
+    private TextView tvTelemetryStatus, tvTodayScreenTime, tvLiveLocPreview, tvRequestTitle;
     private MaterialCardView cardTimeRequest;
     private FirebaseHelper firebaseHelper;
     private ValueEventListener deviceListener, requestListener;
     private UnlockRequest pendingRequest = null;
 
-    // App Approval Banner Views & State
+    // App Approval Banner
     private MaterialCardView cardAppApproval;
     private TextView tvAppApprovalTitle;
     private DatabaseReference appApprovalsRef;
@@ -86,12 +90,13 @@ public class HomeFragment extends Fragment {
         tvChildStatusBadge = view.findViewById(R.id.tvChildStatusBadge);
         tvCurrentLimitSummary = view.findViewById(R.id.tvCurrentLimitSummary);
         tvTelemetryStatus = view.findViewById(R.id.tvTelemetryStatus);
+        tvTodayScreenTime = view.findViewById(R.id.tvTodayScreenTime);
+        tvLiveLocPreview = view.findViewById(R.id.tvLiveLocPreview);
         cardTimeRequest = view.findViewById(R.id.cardTimeRequest);
         tvRequestTitle = view.findViewById(R.id.tvRequestTitle);
         MaterialButton btnApproveRequest = view.findViewById(R.id.btnApproveRequest);
         MaterialButton btnRejectRequest = view.findViewById(R.id.btnRejectRequest);
 
-        // App Approval Views
         cardAppApproval = view.findViewById(R.id.cardAppApproval);
         tvAppApprovalTitle = view.findViewById(R.id.tvAppApprovalTitle);
         MaterialButton btnApproveApp = view.findViewById(R.id.btnApproveApp);
@@ -136,15 +141,13 @@ public class HomeFragment extends Fragment {
             startActivity(intent);
         });
 
-        // ৪টি নতুন অ্যাডভান্সড কন্ট্রোল স্ক্রিনের বাটন ক্লিক
-        cardChatMonitor.setOnClickListener(v -> openChatMonitor());
-        cardWebSafety.setOnClickListener(v -> openWebSafety());
-        cardCallMonitor.setOnClickListener(v -> openCallMonitor());
-        cardYoutubeMonitor.setOnClickListener(v -> openYoutubeMonitor());
+        cardChatMonitor.setOnClickListener(v -> openActivity(ChatMonitorActivity.class, ChatMonitorActivity.EXTRA_DEVICE_ID));
+        cardWebSafety.setOnClickListener(v -> openActivity(WebSafetyActivity.class, WebSafetyActivity.EXTRA_DEVICE_ID));
+        cardCallMonitor.setOnClickListener(v -> openActivity(CallMonitorActivity.class, CallMonitorActivity.EXTRA_DEVICE_ID));
+        cardYoutubeMonitor.setOnClickListener(v -> openActivity(YoutubeMonitorActivity.class, YoutubeMonitorActivity.EXTRA_DEVICE_ID));
 
         btnApproveRequest.setOnClickListener(v -> handlePendingRequest(true));
         btnRejectRequest.setOnClickListener(v -> handlePendingRequest(false));
-
         btnApproveApp.setOnClickListener(v -> handleAppApproval(true));
         btnRejectApp.setOnClickListener(v -> handleAppApproval(false));
 
@@ -153,31 +156,10 @@ public class HomeFragment extends Fragment {
         listenForPendingAppApprovals();
     }
 
-    public void openChatMonitor() {
+    private void openActivity(Class<?> cls, String extraKey) {
         if (!isAdded() || getContext() == null) return;
-        Intent intent = new Intent(requireContext(), ChatMonitorActivity.class);
-        intent.putExtra(ChatMonitorActivity.EXTRA_DEVICE_ID, deviceId);
-        startActivity(intent);
-    }
-
-    public void openWebSafety() {
-        if (!isAdded() || getContext() == null) return;
-        Intent intent = new Intent(requireContext(), WebSafetyActivity.class);
-        intent.putExtra(WebSafetyActivity.EXTRA_DEVICE_ID, deviceId);
-        startActivity(intent);
-    }
-
-    public void openCallMonitor() {
-        if (!isAdded() || getContext() == null) return;
-        Intent intent = new Intent(requireContext(), CallMonitorActivity.class);
-        intent.putExtra(CallMonitorActivity.EXTRA_DEVICE_ID, deviceId);
-        startActivity(intent);
-    }
-
-    public void openYoutubeMonitor() {
-        if (!isAdded() || getContext() == null) return;
-        Intent intent = new Intent(requireContext(), YoutubeMonitorActivity.class);
-        intent.putExtra(YoutubeMonitorActivity.EXTRA_DEVICE_ID, deviceId);
+        Intent intent = new Intent(requireContext(), cls);
+        intent.putExtra(extraKey, deviceId);
         startActivity(intent);
     }
 
@@ -216,8 +198,7 @@ public class HomeFragment extends Fragment {
                 }
             }
 
-            @Override
-            public void onCancelled(@NonNull DatabaseError error) {}
+            @Override public void onCancelled(@NonNull DatabaseError error) {}
         };
         appApprovalsRef.addValueEventListener(appApprovalsListener);
     }
@@ -230,7 +211,6 @@ public class HomeFragment extends Fragment {
             Toast.makeText(requireContext(), pendingAppName + " allowed!", Toast.LENGTH_SHORT).show();
         } else {
             appApprovalsRef.child(pendingAppKey).child("status").setValue("REJECTED");
-            // ব্লক লিস্টে পার্মানেন্টলি যুক্ত করে দেওয়া
             DatabaseReference blockedRef = FirebaseDatabase.getInstance().getReference("settings")
                     .child(deviceId).child("blockedApps");
             blockedRef.addListenerForSingleValueEvent(new ValueEventListener() {
@@ -246,10 +226,9 @@ public class HomeFragment extends Fragment {
                         blockedRef.setValue(list);
                     }
                 }
-                @Override
-                public void onCancelled(@NonNull DatabaseError error) {}
+                @Override public void onCancelled(@NonNull DatabaseError error) {}
             });
-            Toast.makeText(requireContext(), pendingAppName + " permanently blocked!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), pendingAppName + " blocked!", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -292,7 +271,7 @@ public class HomeFragment extends Fragment {
     private void loadSummaryAndStatus() {
         firebaseHelper.fetchSettings(deviceId, (limitMin, start, end, pin) -> {
             if (!isAdded()) return;
-            tvCurrentLimitSummary.setText("Daily Limit: " + limitMin + " min | Sleep: " + start + " - " + end);
+            tvCurrentLimitSummary.setText("Daily Limit: " + limitMin + " min • Sleep: " + start + " - " + end);
         });
 
         deviceListener = new ValueEventListener() {
@@ -320,6 +299,30 @@ public class HomeFragment extends Fragment {
                     if (bat >= 0) {
                         tvTelemetryStatus.setText(getString(R.string.telemetry_format,
                                 bat, charging ? "⚡" : "", net != null ? net : "Online"));
+                    }
+                }
+
+                // আজকের মোট স্ক্রিন টাইম হিসাব (AirDroid Hero Card)
+                String todayKey = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+                DataSnapshot usageSnap = snapshot.child("usage").child(todayKey);
+                long totalMins = 0L;
+                for (DataSnapshot u : usageSnap.getChildren()) {
+                    Object val = u.getValue();
+                    if (val instanceof Number) {
+                        totalMins += ((Number) val).longValue();
+                    }
+                }
+                tvTodayScreenTime.setText(String.format(Locale.getDefault(), "%dh %02dm", totalMins / 60, totalMins % 60));
+
+                // লাইভ লোকেশন প্রিভিউ
+                DataSnapshot locSnap = snapshot.child("location");
+                if (locSnap.exists()) {
+                    Object latObj = locSnap.child("lat").getValue();
+                    Object lngObj = locSnap.child("lng").getValue();
+                    if (latObj instanceof Number && lngObj instanceof Number) {
+                        double lat = ((Number) latObj).doubleValue();
+                        double lng = ((Number) lngObj).doubleValue();
+                        tvLiveLocPreview.setText(String.format(Locale.US, "GPS: %.4f, %.4f • Tap for map", lat, lng));
                     }
                 }
             }
