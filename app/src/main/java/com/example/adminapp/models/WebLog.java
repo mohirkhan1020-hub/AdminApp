@@ -7,17 +7,7 @@ public class WebLog {
     private String reason;
     private long timestamp;
 
-    public WebLog() {
-        // Firebase deserialization
-    }
-
-    public WebLog(String id, String url, boolean blocked, String reason, long timestamp) {
-        this.id = id;
-        this.url = url;
-        this.blocked = blocked;
-        this.reason = reason;
-        this.timestamp = timestamp;
-    }
+    public WebLog() {}
 
     public String getId() { return id; }
     public void setId(String id) { this.id = id; }
