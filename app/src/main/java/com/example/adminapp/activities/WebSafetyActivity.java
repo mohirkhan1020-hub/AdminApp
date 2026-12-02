@@ -1,9 +1,10 @@
 package com.example.adminapp.activities;
 
+import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
-import android.widget.Button;
+import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -16,8 +17,10 @@ import com.example.adminapp.R;
 import com.example.adminapp.adapters.WebLogAdapter;
 import com.example.adminapp.models.WebLog;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.switchmaterial.SwitchMaterial;
-import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -26,6 +29,7 @@ import com.google.firebase.database.ValueEventListener;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -36,17 +40,20 @@ public class WebSafetyActivity extends AppCompatActivity {
     public static final String EXTRA_DEVICE_ID = "extra_device_id";
 
     private String deviceId = "";
+    private String selectedDate = "";
+
     private SwitchMaterial switchAdultBlock;
-    private TextInputEditText etDomainInput;
-    private TextView tvBlockedDomainsList;
+    private EditText etDomainInput;
+    private TextView tvNoDomains, tvWebSelectedDate, tvNoWebLogs;
+    private ChipGroup chipGroupBlockedDomains;
     private WebLogAdapter webLogAdapter;
 
-    private DatabaseReference settingsRef;
-    private DatabaseReference webHistoryRef;
-    private ValueEventListener settingsListener;
-    private ValueEventListener historyListener;
+    private DatabaseReference settingsRef, webHistoryRef;
+    private ValueEventListener settingsListener, historyListener;
 
     private final List<String> currentBlockedDomains = new ArrayList<>();
+    private final Calendar calendar = Calendar.getInstance();
+    private final SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,17 +72,21 @@ public class WebSafetyActivity extends AppCompatActivity {
 
         switchAdultBlock = findViewById(R.id.switchAdultBlock);
         etDomainInput = findViewById(R.id.etDomainInput);
-        tvBlockedDomainsList = findViewById(R.id.tvBlockedDomainsList);
-        Button btnAddDomain = findViewById(R.id.btnAddDomain);
+        MaterialButton btnAddDomain = findViewById(R.id.btnAddDomain);
+        tvNoDomains = findViewById(R.id.tvNoDomains);
+        chipGroupBlockedDomains = findViewById(R.id.chipGroupBlockedDomains);
+        tvWebSelectedDate = findViewById(R.id.tvWebSelectedDate);
+        MaterialButton btnPickWebDate = findViewById(R.id.btnPickWebDate);
+        tvNoWebLogs = findViewById(R.id.tvNoWebLogs);
         RecyclerView recyclerWebLogs = findViewById(R.id.recyclerWebLogs);
 
         webLogAdapter = new WebLogAdapter();
         recyclerWebLogs.setLayoutManager(new LinearLayoutManager(this));
         recyclerWebLogs.setAdapter(webLogAdapter);
 
-        settingsRef = FirebaseDatabase.getInstance().getReference("settings").child(deviceId).child("webSafety");
+        settingsRef = FirebaseDatabase.getInstance().getReference("settings")
+                .child(deviceId).child("webSafety");
 
-        // ১. অ্যাডাল্ট ব্লকিং সুইচ
         switchAdultBlock.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (buttonView.isPressed()) {
                 settingsRef.child("blockAdultSites").setValue(isChecked);
@@ -83,22 +94,34 @@ public class WebSafetyActivity extends AppCompatActivity {
             }
         });
 
-        // ২. কাস্টম ডোমেন অ্যাড
         btnAddDomain.setOnClickListener(v -> {
-            String domain = etDomainInput.getText() != null ? etDomainInput.getText().toString().trim().toLowerCase(Locale.ROOT) : "";
+            String domain = etDomainInput.getText().toString().trim().toLowerCase(Locale.ROOT);
             if (!TextUtils.isEmpty(domain)) {
                 domain = domain.replace("https://", "").replace("http://", "").replace("www.", "");
                 if (!currentBlockedDomains.contains(domain)) {
                     currentBlockedDomains.add(domain);
                     settingsRef.child("blockedDomains").setValue(currentBlockedDomains);
                     etDomainInput.setText("");
-                    Toast.makeText(this, "Domain added to blacklist", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Domain blocked!", Toast.LENGTH_SHORT).show();
                 }
             }
         });
 
+        selectedDate = dateFormat.format(new Date());
+        tvWebSelectedDate.setText("Web Logs: " + selectedDate);
+        btnPickWebDate.setOnClickListener(v -> showDatePicker());
+
         listenToWebSettings();
-        listenToWebHistory();
+        listenToWebHistory(selectedDate);
+    }
+
+    private void showDatePicker() {
+        new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
+            calendar.set(year, month, dayOfMonth);
+            selectedDate = dateFormat.format(calendar.getTime());
+            tvWebSelectedDate.setText("Web Logs: " + selectedDate);
+            listenToWebHistory(selectedDate);
+        }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).show();
     }
 
     private void listenToWebSettings() {
@@ -106,26 +129,14 @@ public class WebSafetyActivity extends AppCompatActivity {
             @Override
             public void onDataChange(@NonNull DataSnapshot snapshot) {
                 Boolean adultBlock = snapshot.child("blockAdultSites").getValue(Boolean.class);
-                switchAdultBlock.setChecked(adultBlock != null && adultBlock);
+                switchAdultBlock.setChecked(adultBlock == null || adultBlock);
 
                 currentBlockedDomains.clear();
                 for (DataSnapshot d : snapshot.child("blockedDomains").getChildren()) {
                     Object val = d.getValue();
-                    if (val instanceof String) {
-                        currentBlockedDomains.add((String) val);
-                    }
+                    if (val instanceof String) currentBlockedDomains.add((String) val);
                 }
-
-                if (currentBlockedDomains.isEmpty()) {
-                    tvBlockedDomainsList.setText("No custom domains blocked yet.");
-                } else {
-                    StringBuilder sb = new StringBuilder("Blocked: ");
-                    for (int i = 0; i < currentBlockedDomains.size(); i++) {
-                        sb.append(currentBlockedDomains.get(i));
-                        if (i < currentBlockedDomains.size() - 1) sb.append(", ");
-                    }
-                    tvBlockedDomainsList.setText(sb.toString());
-                }
+                renderBlockedChips();
             }
 
             @Override
@@ -134,12 +145,29 @@ public class WebSafetyActivity extends AppCompatActivity {
         settingsRef.addValueEventListener(settingsListener);
     }
 
-    private void listenToWebHistory() {
-        String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    private void renderBlockedChips() {
+        chipGroupBlockedDomains.removeAllViews();
+        tvNoDomains.setVisibility(currentBlockedDomains.isEmpty() ? View.VISIBLE : View.GONE);
+
+        for (final String domain : currentBlockedDomains) {
+            Chip chip = new Chip(this);
+            chip.setText(domain);
+            chip.setCloseIconVisible(true);
+            chip.setOnCloseIconClickListener(v -> {
+                currentBlockedDomains.remove(domain);
+                settingsRef.child("blockedDomains").setValue(currentBlockedDomains);
+                Toast.makeText(this, "Unblocked " + domain, Toast.LENGTH_SHORT).show();
+            });
+            chipGroupBlockedDomains.addView(chip);
+        }
+    }
+
+    private void listenToWebHistory(String date) {
+        if (webHistoryRef != null && historyListener != null) {
+            webHistoryRef.removeEventListener(historyListener);
+        }
         webHistoryRef = FirebaseDatabase.getInstance().getReference("devices")
-                .child(deviceId)
-                .child("webHistory")
-                .child(today);
+                .child(deviceId).child("webHistory").child(date);
 
         historyListener = new ValueEventListener() {
             @Override
@@ -153,6 +181,7 @@ public class WebSafetyActivity extends AppCompatActivity {
                     }
                 }
                 Collections.sort(logs, (a, b) -> Long.compare(b.getTimestamp(), a.getTimestamp()));
+                tvNoWebLogs.setVisibility(logs.isEmpty() ? View.VISIBLE : View.GONE);
                 webLogAdapter.setLogs(logs);
             }
 
