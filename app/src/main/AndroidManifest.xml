@@ -32,8 +32,9 @@
         <activity android:name=".activities.LocationMapActivity" android:exported="false" />
         <activity android:name=".activities.SettingsActivity" android:exported="false" />
 
-        <!-- নতুন ৪টি মনিটরিং ও কন্ট্রোল অ্যাক্টিভিটি -->
+        <!-- AirDroid-Style Monitoring & Control Activities -->
         <activity android:name=".activities.ChatMonitorActivity" android:exported="false" />
+        <activity android:name=".activities.ChatDetailActivity" android:exported="false" />
         <activity android:name=".activities.WebSafetyActivity" android:exported="false" />
         <activity android:name=".activities.CallMonitorActivity" android:exported="false" />
         <activity android:name=".activities.YoutubeMonitorActivity" android:exported="false" />
