@@ -4,7 +4,6 @@ import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -19,6 +18,7 @@ import com.example.adminapp.R;
 import com.example.adminapp.adapters.YoutubeLogAdapter;
 import com.example.adminapp.models.YoutubeLogItem;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.button.MaterialButton;
 import com.google.firebase.database.DataSnapshot;
 import com.google.firebase.database.DatabaseError;
 import com.google.firebase.database.DatabaseReference;
@@ -66,11 +66,11 @@ public class YoutubeMonitorActivity extends AppCompatActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
 
         etReelsQuotaInput = findViewById(R.id.etReelsQuotaInput);
-        Button btnSaveReelsQuota = findViewById(R.id.btnSaveReelsQuota);
+        MaterialButton btnSaveReelsQuota = findViewById(R.id.btnSaveReelsQuota);
         tvYtSelectedDate = findViewById(R.id.tvYtSelectedDate);
         tvNoYtLogs = findViewById(R.id.tvNoYtLogs);
         progressYt = findViewById(R.id.progressYt);
-        Button btnPickYtDate = findViewById(R.id.btnPickYtDate);
+        MaterialButton btnPickYtDate = findViewById(R.id.btnPickYtDate);
         RecyclerView recyclerYoutube = findViewById(R.id.recyclerYoutube);
 
         adapter = new YoutubeLogAdapter();
@@ -84,9 +84,12 @@ public class YoutubeMonitorActivity extends AppCompatActivity {
             String val = etReelsQuotaInput.getText().toString().trim();
             if (!TextUtils.isEmpty(val)) {
                 try {
-                    int mins = Math.max(1, Integer.parseInt(val));
+                    int mins = Math.max(0, Integer.parseInt(val));
                     quotaRef.setValue(mins);
-                    Toast.makeText(this, "Shorts/Reels limit set to " + mins + " min/day", Toast.LENGTH_SHORT).show();
+                    String msg = (mins == 0)
+                            ? "Shorts & Reels blocked completely!"
+                            : "Daily Shorts/Reels limit set to " + mins + " min";
+                    Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
                 } catch (NumberFormatException ignored) {}
             }
         });
@@ -106,6 +109,8 @@ public class YoutubeMonitorActivity extends AppCompatActivity {
                 Object val = snapshot.getValue();
                 if (val instanceof Number) {
                     etReelsQuotaInput.setText(String.valueOf(((Number) val).intValue()));
+                } else {
+                    etReelsQuotaInput.setText("0");
                 }
             }
             @Override public void onCancelled(@NonNull DatabaseError error) {}
