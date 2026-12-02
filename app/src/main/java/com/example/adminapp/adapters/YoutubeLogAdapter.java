@@ -43,18 +43,16 @@ public class YoutubeLogAdapter extends RecyclerView.Adapter<YoutubeLogAdapter.Yo
         holder.tvTime.setText(timeFormat.format(new Date(item.getTimestamp())));
 
         if ("SEARCHED".equals(item.getType())) {
-            holder.tvTypeBadge.setText("🔍 SEARCH");
-            holder.tvTypeBadge.setTextColor(0xFF38BDF8);
+            holder.tvTypeBadge.setText("SEARCH");
+            holder.tvTypeBadge.setTextColor(0xFF2563EB);
         } else {
-            holder.tvTypeBadge.setText("▶ WATCHED");
-            holder.tvTypeBadge.setTextColor(0xFFEF4444);
+            holder.tvTypeBadge.setText("WATCHED");
+            holder.tvTypeBadge.setTextColor(0xFFDC2626);
         }
     }
 
     @Override
-    public int getItemCount() {
-        return list.size();
-    }
+    public int getItemCount() { return list.size(); }
 
     static class YoutubeVH extends RecyclerView.ViewHolder {
         final TextView tvTitle, tvChannelOrQuery, tvTypeBadge, tvTime;
